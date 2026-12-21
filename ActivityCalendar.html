@@ -1,0 +1,1073 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Activity Calendar</title>
+  <style>
+    :root {
+      --background: #f4f6f2; --surface: #ffffff; --ink: #1a3026; --muted: #607268;
+      --line: #dfe7df; --primary: #256143; --primary-dark: #18482f;
+      --unknown: #f0f3ef; --chill: #cdd6d0; --level1: #c4e7c5; --level2: #8bcf97;
+      --level3: #4ca66c; --level4: #22653e; --cell: 32px; --gap: 4px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      font-size: 15px; line-height: 1.45; color: var(--ink); background: var(--background);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    button, input, textarea, select { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; opacity: .5; }
+    button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+      outline: 3px solid #79af8a; outline-offset: 3px;
+    }
+    .shell { width: min(1400px, 100%); padding: 30px 38px 52px; margin: auto; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 28px; }
+    .brand { display: flex; align-items: center; gap: 13px; min-width: 0; }
+    .brand-copy { min-width: 0; }
+    .title-row { display: flex; align-items: center; gap: 9px; }
+    .title-row h1 { overflow-wrap: anywhere; }
+    .rename-button { border: 0; border-radius: 6px; background: transparent; padding: 5px 7px; color: var(--muted); font-size: 12px; font-weight: 650; }
+    .rename-button:hover { color: var(--primary); background: #e7eee7; }
+    .rename-form { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 5px; }
+    .rename-form input { width: min(320px, 100%); min-height: 36px; padding: 7px 10px; font-size: 16px; }
+    .rename-form .button { min-height: 36px; padding: 7px 10px; }
+    .brand-icon { display: grid; grid-template-columns: repeat(3, 8px); gap: 3px; padding: 9px; background: #fff; border: 1px solid var(--line); border-radius: 11px; flex-shrink: 0; }
+    .brand-icon i { width: 8px; height: 8px; border-radius: 2px; background: var(--level1); }
+    .brand-icon i:nth-child(2n) { background: var(--level2); }
+    .brand-icon i:nth-child(3n) { background: var(--level4); }
+    .brand-icon i:nth-child(5) { background: var(--chill); }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: 23px; line-height: 1.2; letter-spacing: -.65px; font-weight: 720; }
+    h2 { font-size: 18px; letter-spacing: -.35px; line-height: 1.3; }
+    .muted { color: var(--muted); }
+    .small { font-size: 12px; }
+    .top-actions, .toolbar, .quick-hours, .editor-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .button { display: inline-flex; justify-content: center; align-items: center; gap: 7px; min-height: 40px; border: 1px solid #cedbd0; border-radius: 8px; padding: 8px 13px; font-size: 13px; font-weight: 620; background: white; color: var(--ink); white-space: nowrap; }
+    .button:hover { background: #f1f6f1; border-color: #a9beac; }
+    .button.primary { background: var(--primary); border-color: var(--primary); color: white; }
+    .button.primary:hover { background: var(--primary-dark); }
+    .button.quiet { border-color: transparent; color: var(--muted); background: transparent; }
+    .button.quiet:hover { background: var(--unknown); }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 3px 10px #18332304; }
+    .range-card { padding: 20px 24px; }
+    .calendar-switcher { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; padding-bottom: 16px; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
+    .calendar-switcher .field { min-width: 0; width: min(320px, 100%); }
+    .calendar-switcher select { width: 100%; font-weight: 600; }
+    .calendar-switcher .button { min-height: 42px; }
+    .button.danger { color: #a13d3d; border-color: #e8cccc; }
+    .button.danger:hover { background: #fff3f3; border-color: #d7a4a4; }
+    .folder-info { flex-basis: 100%; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+    .folder-info details { margin-top: 5px; }
+    .folder-info ul { margin: 6px 0 0; padding-left: 19px; }
+    .calendar-empty { color: var(--muted); padding: 14px 0; font-size: 14px; }
+    .range-form { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
+    label.field { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 650; }
+    input, textarea, select { color: var(--ink); background: #fff; border: 1px solid #cedbd0; border-radius: 8px; padding: 10px 12px; min-height: 42px; }
+    input[type="date"] { min-width: 155px; }
+    input[type="number"] { width: 130px; }
+    .range-form .button { min-height: 42px; }
+    .range-form .period-text { margin-left: auto; align-self: center; font-size: 14px; color: var(--muted); text-align: right; }
+    .range-form .period-text strong { display: block; font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; }
+    #range-error, #editor-error, #rename-error, #new-calendar-error { color: #a33030; margin-top: 8px; font-size: 13px; }
+    .rename-form #rename-error { flex-basis: 100%; margin-top: 0; }
+    .calendar-dialog { width: min(420px, calc(100vw - 32px)); padding: 24px; color: var(--ink); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 40px #18332330; }
+    .calendar-dialog::backdrop { background: #19332966; }
+    .calendar-dialog .field { margin: 20px 0 12px; }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+    .stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 19px 0; margin: 15px 0 20px; }
+    .stat { min-width: 0; padding: 0 20px; border-left: 1px solid var(--line); }
+    .stat:first-child { border-left: 0; }
+    .stat-label { color: var(--muted); font-size: 12px; font-weight: 620; }
+    .stat-value { font-size: clamp(24px, 3vw, 34px); letter-spacing: -1.2px; line-height: 1.15; margin-top: 6px; font-weight: 710; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .stat-value span { font-size: 15px; color: var(--muted); font-weight: 500; letter-spacing: 0; }
+    .stat-detail { min-height: 17px; color: var(--muted); font-size: 11px; margin-top: 5px; }
+    .stat.active .stat-value { color: var(--primary); }
+    .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 305px; align-items: start; gap: 18px; }
+    .heatmap-card { padding: 23px; min-width: 0; }
+    .section-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 17px; }
+    .section-head p { margin-top: 4px; }
+    .toolbar { padding: 10px 0 14px; border-bottom: 1px solid var(--line); margin-bottom: 17px; }
+    .segmented { display: inline-flex; padding: 3px; border: 1px solid var(--line); background: #f2f5f1; border-radius: 9px; gap: 2px; }
+    .segmented button { border: 0; border-radius: 6px; background: transparent; color: var(--muted); padding: 7px 11px; font-size: 12px; font-weight: 650; }
+    .segmented button[aria-pressed="true"] { color: var(--primary); background: white; box-shadow: 0 1px 4px #193f2220; }
+    .paint-control { gap: 7px; display: inline-flex; align-items: center; font-size: 12px; color: var(--muted); }
+    .paint-control input { min-height: 33px; width: 72px; padding: 5px 8px; }
+    .heatmap-scroll { overflow-x: auto; padding: 2px 4px 8px; scrollbar-color: #c3d2c7 transparent; }
+    .calendar-segment + .calendar-segment { margin-top: 20px; padding-top: 15px; border-top: 1px solid var(--line); }
+    .year-label { font-size: 13px; font-weight: 720; margin: 0 0 7px 1px; }
+    .heatmap-grid { display: grid; grid-template-rows: 20px repeat(7, var(--cell)); gap: var(--gap); width: max-content; user-select: none; }
+    .heatmap-grid.painting { touch-action: none; }
+    .month-label { color: var(--muted); font-size: 11px; line-height: 19px; white-space: nowrap; pointer-events: none; }
+    .weekday-label { align-self: center; font-size: 11px; color: var(--muted); padding-right: 6px; text-align: right; }
+    .day { border-radius: 6px; width: var(--cell); height: var(--cell); border: 1px solid #213d270e; display: grid; place-items: center; padding: 0; cursor: pointer; color: #395948; font-size: 11px; line-height: 1; font-variant-numeric: tabular-nums; font-weight: 560; }
+    .day:hover { filter: brightness(.96); box-shadow: inset 0 0 0 1px #246341a0; }
+    .day.selected { outline: 2px solid #224d39; outline-offset: 1px; }
+    .day[data-level="unknown"] { background: var(--unknown); color: #748278; }
+    .day[data-level="chill"] { background: var(--chill); color: #385448; }
+    .day[data-level="level1"] { background: var(--level1); }
+    .day[data-level="level2"] { background: var(--level2); }
+    .day[data-level="level3"] { background: var(--level3); color: #153d27; }
+    .day[data-level="level4"] { background: var(--level4); color: white; }
+    .legend { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 15px; border-top: 1px solid var(--line); margin-top: 13px; font-size: 11px; color: var(--muted); }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+    .swatch { width: 13px; height: 13px; border-radius: 3px; border: 1px solid #183b260d; }
+    .editor { padding: 23px; position: sticky; top: 14px; }
+    .editor-heading { margin: 2px 0 7px; }
+    .day-status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin-bottom: 22px; }
+    .day-status .swatch { width: 10px; height: 10px; }
+    .editor label.field { margin-bottom: 13px; }
+    .editor input, .editor textarea { width: 100%; }
+    .editor textarea { min-height: 106px; resize: vertical; }
+    .quick-hours { gap: 6px; margin: -5px 0 17px; }
+    .quick-hours button { border: 1px solid #dbe5db; background: #f7faf6; color: var(--primary); border-radius: 6px; font-size: 12px; padding: 5px 9px; }
+    .quick-hours button:hover { background: #e2f0e2; }
+    .editor-actions { gap: 7px; }
+    .editor-actions .button { flex: 1; }
+    .editor .clear-button { width: 100%; margin-top: 9px; }
+    .recent { margin-top: 18px; padding: 23px; }
+    .recent .section-head { margin-bottom: 12px; }
+    .recent select, #year-filter { min-height: 34px; font-size: 12px; padding: 6px 10px; }
+    .table-wrap { overflow: auto; }
+    table { border-collapse: collapse; width: 100%; text-align: left; font-size: 13px; }
+    th { background: #f2f6f2; color: var(--muted); font-size: 12px; font-weight: 650; }
+    th, td { padding: 11px 12px; border-bottom: 1px solid var(--line); }
+    td { vertical-align: top; }
+    td:first-child, td:nth-child(2), td:nth-child(3) { white-space: nowrap; }
+    .notes-cell { max-width: 540px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .date-link { display: inline; color: var(--primary); font: inherit; font-weight: 620; background: transparent; border: 0; padding: 0; }
+    .date-link:hover { text-decoration: underline; }
+    .empty { padding: 21px 12px; color: var(--muted); font-size: 13px; }
+    .toast { position: fixed; right: 22px; bottom: 22px; max-width: min(92vw, 370px); padding: 12px 17px; border: 1px solid #335943; border-radius: 9px; background: #1d4933; color: white; box-shadow: 0 5px 24px #14301930; font-size: 13px; z-index: 10; }
+    .toast.error { background: #8c3333; border-color: #8c3333; }
+    [hidden] { display: none !important; }
+    @media (max-width: 1000px) { .shell { padding: 25px 24px 40px; } .workspace { grid-template-columns: minmax(0, 1fr) 265px; } .heatmap-card, .editor { padding: 18px; } .stat { padding: 0 14px; } }
+    @media (max-width: 760px) { .shell { padding: 20px 15px 35px; } .workspace { grid-template-columns: 1fr; } .editor { position: static; } .topbar { align-items: flex-start; flex-direction: column; gap: 12px; margin-bottom: 17px; } .stats { grid-template-columns: repeat(3, 1fr); row-gap: 17px; } .stat:nth-child(4) { border-left: 0; } .range-card { padding: 17px; } .range-form .period-text { margin-left: 0; width: 100%; text-align: left; } .range-form { gap: 10px; } .range-form input[type="date"] { min-width: 138px; width: 100%; } .range-form .field { flex: 1; } .range-form .field:nth-child(3) { flex: 0; } .range-form .button { flex: 1; } :root { --cell: 29px; --gap: 4px; } }
+    @media (max-width: 380px) { .stat { padding: 0 9px; } .stat-value { font-size: 25px; } .heatmap-card, .editor, .recent { padding: 14px; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="brand-copy">
+          <div class="title-row" id="title-row"><h1 id="calendar-title">Activity Calendar</h1><button class="rename-button" id="rename-title" type="button" title="Rename calendar">Rename</button></div>
+          <form id="rename-form" class="rename-form" hidden>
+            <input id="title-input" type="text" aria-label="Calendar name" required>
+            <button type="submit" class="button primary">Save</button>
+            <button type="button" class="button quiet" id="cancel-rename">Cancel</button>
+            <p id="rename-error" role="alert" hidden></p>
+          </form>
+          <p class="muted small" id="storage-status">Saved locally on this device</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <input type="file" id="csv-file" accept=".csv,text/csv" hidden>
+        <button class="button" type="button" id="import-csv">Import CSV</button>
+        <button class="button" type="button" id="export-csv">Export CSV</button>
+        <button class="button primary" type="button" id="export-png" title="Download the visible calendar as an image">Export PNG</button>
+      </div>
+    </header>
+
+    <section class="card range-card" aria-label="Date range">
+      <div class="calendar-switcher">
+        <label class="field">Your calendars<select id="calendar-selector" aria-label="Switch calendar"></select></label>
+        <button class="button" id="new-calendar" type="button">+ New calendar</button>
+        <button class="button danger" id="delete-calendar" type="button">Delete calendar</button>
+        <input type="file" id="folder-files" webkitdirectory directory multiple hidden>
+        <button class="button" id="scan-folder" type="button">Import folder</button>
+        <button class="button quiet" id="restore-folder" type="button" hidden>Restore removed files</button>
+        <div class="folder-info" id="folder-info" hidden><p id="folder-message" role="status"></p><details id="folder-details" hidden><summary>Scan details</summary><ul id="folder-issues"></ul></details></div>
+      </div>
+      <p class="calendar-empty" id="calendar-empty" hidden>No calendars yet. Create a calendar or import a folder of CSV files.</p>
+      <form id="range-form" class="range-form">
+        <label class="field">Start date<input id="start-date" type="date" min="0001-01-01" max="9999-12-31" required></label>
+        <label class="field">End date<input id="end-date" type="date" min="0001-01-01" max="9999-12-31" required></label>
+        <label class="field">Reported total (h)<input id="reported-total" type="number" min="0" step="any" placeholder="Optional"></label>
+        <button class="button primary" type="submit">Apply range</button>
+        <div class="period-text"><strong id="period-label"></strong><span>Both start and end dates included</span></div>
+      </form>
+      <p id="range-error" role="alert" hidden></p>
+    </section>
+
+    <section class="stats card" id="stats-card" aria-label="Activity summary">
+      <div class="stat"><div class="stat-label">Calendar days</div><div id="total-days" class="stat-value">78</div><div class="stat-detail">Inclusive date range</div></div>
+      <div class="stat"><div class="stat-label">Logged hours</div><div id="logged-hours" class="stat-value">0 <span>h</span></div><div id="reported-detail" class="stat-detail"></div></div>
+      <div class="stat active"><div class="stat-label">Active days</div><div id="active-days" class="stat-value">0</div><div id="active-detail" class="stat-detail">Hours greater than zero</div></div>
+      <div class="stat"><div class="stat-label">Chill days</div><div id="chill-days" class="stat-value">0</div><div class="stat-detail">Zero hours recorded</div></div>
+      <div class="stat"><div class="stat-label">Unlogged days</div><div id="unlogged-days" class="stat-value">78</div><div class="stat-detail">Hours still unknown</div></div>
+    </section>
+
+    <div class="workspace" id="calendar-workspace">
+      <section class="card heatmap-card" aria-label="Activity heatmap">
+        <div class="section-head">
+          <div><h2>Activity heatmap</h2><p class="muted small" id="calendar-instruction">Select a day to record hours or add a note.</p></div>
+          <label class="field" id="year-control" hidden>Calendar year<select id="year-filter" aria-label="Visible calendar year"></select></label>
+        </div>
+        <div class="toolbar">
+          <div class="segmented" role="group" aria-label="Calendar interaction mode">
+            <button id="edit-mode" type="button" aria-pressed="true">Edit day</button>
+            <button id="paint-mode" type="button" aria-pressed="false">Paint hours</button>
+          </div>
+          <label class="paint-control" id="paint-control" hidden>Hours <input id="paint-value" type="number" min="0" max="24" step="any" value="1" aria-label="Hours to paint"></label>
+        </div>
+        <div id="heatmap" class="heatmap-scroll"></div>
+        <div id="legend" class="legend" aria-label="Heatmap color legend"></div>
+      </section>
+
+      <aside class="card editor" id="day-editor" aria-label="Selected day">
+        <p class="small muted">Selected day</p>
+        <h2 class="editor-heading" id="selected-date"></h2>
+        <p class="day-status"><i id="status-swatch" class="swatch" aria-hidden="true"></i><span id="selected-status"></span></p>
+        <form id="day-form">
+          <label class="field">Hours spent<input id="day-hours" type="number" min="0" max="24" step="any" placeholder="e.g. 1.5" required></label>
+          <div class="quick-hours" aria-label="Quick hour choices">
+            <button type="button" data-hours="0">Chill</button><button type="button" data-hours="0.5">½ h</button><button type="button" data-hours="1">1 h</button><button type="button" data-hours="2">2 h</button><button type="button" data-hours="4">4 h</button>
+          </div>
+          <label class="field">What I did <textarea id="day-note" placeholder="Add a note about this day…"></textarea></label>
+          <div class="editor-actions"><button class="button primary" type="submit">Save day</button><button class="button" type="button" id="save-next">Save &amp; next</button></div>
+          <button class="button quiet clear-button" type="button" id="clear-day">Clear entry</button>
+          <p id="editor-error" role="alert" hidden></p>
+        </form>
+      </aside>
+    </div>
+
+    <section class="card recent" id="records-section" aria-label="Daily records">
+      <div class="section-head"><h2>Daily records</h2><select id="record-filter" aria-label="Filter daily records"><option value="logged">Recorded days</option><option value="active">Active days</option><option value="chill">Chill days</option></select></div>
+      <div id="records-empty" class="empty">No days recorded yet. Choose a day in the calendar to start.</div>
+      <div id="records-table" class="table-wrap" hidden><table><thead><tr><th>Date</th><th>Hours</th><th>Status</th><th>What I did</th></tr></thead><tbody id="record-rows"></tbody></table></div>
+    </section>
+  </main>
+  <dialog class="calendar-dialog" id="calendar-dialog" aria-labelledby="new-calendar-heading">
+    <h2 id="new-calendar-heading">New calendar</h2>
+    <form id="new-calendar-form">
+      <label class="field">Calendar name<input id="new-calendar-name" type="text" placeholder="e.g. Research or Running" required></label>
+      <p class="muted small">Starts with the current date range. You can change it after creating the calendar.</p>
+      <p id="new-calendar-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button class="button" id="cancel-new-calendar" type="button">Cancel</button>
+        <button class="button primary" type="submit">Create calendar</button>
+      </div>
+    </form>
+  </dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <!-- activity-calendar-folder-bootstrap -->
+  <script>
+    'use strict';
+    const DAY = 86400000;
+    const LEGACY_STORAGE_KEY = 'activity-calendar-v1';
+    const STORAGE_KEY = 'activity-calendar-v2';
+    const folderBootstrap = window.activityCalendarFolder || null;
+    const DEFAULT_TITLE = 'Activity Calendar';
+    const DEFAULT_START = '2026-07-15';
+    const DEFAULT_END = '2026-09-30';
+    const $ = (id) => document.getElementById(id);
+    const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const levels = [
+      { key: 'unknown', label: 'Unlogged', color: '#f0f3ef' },
+      { key: 'chill', label: 'Chill (0 h)', color: '#cdd6d0' },
+      { key: 'level1', label: '<1 h', color: '#c4e7c5' },
+      { key: 'level2', label: '1–<2 h', color: '#8bcf97' },
+      { key: 'level3', label: '2–<4 h', color: '#4ca66c' },
+      { key: 'level4', label: '4+ h', color: '#22653e' },
+    ];
+    const levelByKey = Object.fromEntries(levels.map(item => [item.key, item]));
+    const shortMonth = new Intl.DateTimeFormat('en', { month: 'short', timeZone: 'UTC' });
+    const shortDate = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    const fullDate = new Intl.DateTimeFormat('en', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+    const displayNumber = new Intl.NumberFormat('en', { maximumFractionDigits: 6 });
+    const fmt = value => displayNumber.format(value);
+    const timestamp = date => Date.parse(`${date}T00:00:00Z`);
+    const iso = stamp => new Date(stamp).toISOString().slice(0, 10);
+    const rangeKey = (start, end) => `${start}/${end}`;
+    const validDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && value >= '0001-01-01' && Number.isFinite(timestamp(value)) && iso(timestamp(value)) === value;
+    const validHours = hours => typeof hours === 'number' && Number.isFinite(hours) && hours >= 0 && hours <= 24;
+    const normalizeHours = hours => Math.round(hours * 1e6) / 1e6;
+    const inRange = date => date >= state.start && date <= state.end;
+    const numberOfDays = (start, end) => Math.round((timestamp(end) - timestamp(start)) / DAY) + 1;
+    const weekOffset = stamp => (new Date(stamp).getUTCDay() + 6) % 7;
+    const datesBetween = function* (start, end) { for (let stamp = timestamp(start); stamp <= timestamp(end); stamp += DAY) yield iso(stamp); };
+    const level = record => !record ? 'unknown' : record.hours === 0 ? 'chill' : record.hours < 1 ? 'level1' : record.hours < 2 ? 'level2' : record.hours < 4 ? 'level3' : 'level4';
+    const status = record => !record ? 'Unlogged' : record.hours === 0 ? 'Chill day' : 'Active day';
+    const periodLabel = (start, end) => `${shortDate.format(timestamp(start))} – ${shortDate.format(timestamp(end))}`;
+
+    function emptyCalendar(id, title, start, end) {
+      return { id, title, start, end, selected: start, records: {}, totals: {} };
+    }
+
+    function readStorage(key) {
+      try {
+        return JSON.parse(localStorage.getItem(key) || 'null');
+      } catch { return null; }
+    }
+
+    function cleanCalendar(stored, id) {
+      const clean = emptyCalendar(id, DEFAULT_TITLE, DEFAULT_START, DEFAULT_END);
+      if (typeof stored.title === 'string' && stored.title.trim()) clean.title = stored.title.trim();
+      if (validDate(stored.start) && validDate(stored.end) && stored.start <= stored.end) {
+        clean.start = stored.start; clean.end = stored.end;
+      }
+      clean.selected = validDate(stored.selected) && stored.selected >= clean.start && stored.selected <= clean.end ? stored.selected : clean.start;
+      for (const [date, record] of Object.entries(stored.records || {})) {
+        if (validDate(date) && record && validHours(record.hours)) clean.records[date] = { hours: record.hours, note: typeof record.note === 'string' ? record.note : '' };
+      }
+      for (const [key, value] of Object.entries(stored.totals || {})) {
+        if (typeof value === 'number' && Number.isFinite(value) && value >= 0) clean.totals[key] = value;
+      }
+      if (stored.source && typeof stored.source.key === 'string' && typeof stored.source.path === 'string' && typeof stored.source.snapshot === 'string') {
+        clean.source = { key: stored.source.key, path: stored.source.path, snapshot: stored.source.snapshot };
+      }
+      return clean;
+    }
+
+    function loadLibrary() {
+      const stored = folderBootstrap ? folderBootstrap.state : readStorage(STORAGE_KEY);
+      if (stored && Array.isArray(stored.calendars)) {
+        const calendars = [];
+        const ids = new Set();
+        for (const calendar of stored.calendars) {
+          if (!calendar || typeof calendar.id !== 'string' || ids.has(calendar.id)) continue;
+          ids.add(calendar.id);
+          calendars.push(cleanCalendar(calendar, calendar.id));
+        }
+        const activeId = ids.has(stored.activeId) ? stored.activeId : calendars[0]?.id ?? null;
+        const ignoredSources = Array.isArray(stored.ignoredSources) ? [...new Set(stored.ignoredSources.filter(key => typeof key === 'string'))] : [];
+        return { activeId, calendars, ignoredSources };
+      }
+      if (folderBootstrap) return { activeId: null, calendars: [], ignoredSources: [] };
+      const legacy = readStorage(LEGACY_STORAGE_KEY);
+      const id = 'calendar-1';
+      const initial = legacy && typeof legacy === 'object' ? cleanCalendar(legacy, id) : emptyCalendar(id, DEFAULT_TITLE, DEFAULT_START, DEFAULT_END);
+      if (!legacy) initial.totals[rangeKey(DEFAULT_START, DEFAULT_END)] = 118;
+      return { activeId: id, calendars: [initial], ignoredSources: [] };
+    }
+
+    const library = loadLibrary();
+    let state = library.calendars.find(calendar => calendar.id === library.activeId) || null;
+    let mode = 'edit';
+    let visibleYear = null;
+    let isPainting = false;
+    let lastPainted = null;
+    let toastTimeout;
+    let draftRange = state ? rangeKey(state.start, state.end) : '';
+    let diskSaveQueue = Promise.resolve();
+    let diskSaveRevision = 0;
+    let folderRevision = folderBootstrap?.revision ?? null;
+    let lastQueuedDiskPayload = folderBootstrap?.state ? JSON.stringify(library) : null;
+    let restoringFolder = false;
+    let folderScanRunning = false;
+    const dayButtons = new Map();
+
+    function persist() {
+      if (folderBootstrap) {
+        const payload = JSON.stringify(library);
+        if (payload === lastQueuedDiskPayload) {
+          if (diskSaveRevision === 0) $('storage-status').textContent = 'Saved in the current folder';
+          return;
+        }
+        lastQueuedDiskPayload = payload;
+        const revision = ++diskSaveRevision;
+        $('storage-status').textContent = 'Saving to folder…';
+        diskSaveQueue = diskSaveQueue.then(async () => {
+          if (revision !== diskSaveRevision) return;
+          const body = `{"revision":${JSON.stringify(folderRevision)},"library":${payload}}`;
+          const response = await fetch('./api/state', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body, keepalive: new Blob([body]).size <= 60000 });
+          if (response.status === 409) throw new Error('Another window changed the saved calendars. Export CSV or reload before continuing.');
+          if (!response.ok) throw new Error('Save failed · Export CSV to preserve your data');
+          folderRevision = (await response.json()).revision;
+          if (revision === diskSaveRevision) $('storage-status').textContent = 'Saved in the current folder';
+        }).catch(error => {
+          if (revision === diskSaveRevision) {
+            lastQueuedDiskPayload = null;
+            $('storage-status').textContent = error.message || 'Save failed · Export CSV to preserve your data';
+          }
+        });
+        return;
+      }
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(library));
+        $('storage-status').textContent = 'Saved locally on this device';
+      } catch { $('storage-status').textContent = 'Session only · Export CSV to save your data'; }
+    }
+
+    function renderTitle() {
+      $('calendar-title').textContent = state?.title ?? DEFAULT_TITLE;
+      document.title = state?.title ?? DEFAULT_TITLE;
+    }
+
+    function renderCalendarSelector() {
+      const selector = $('calendar-selector');
+      selector.replaceChildren(...library.calendars.map(calendar => Object.assign(document.createElement('option'), { value: calendar.id, textContent: calendar.title })));
+      if (!library.calendars.length) selector.append(Object.assign(document.createElement('option'), { value: '', textContent: 'No calendars' }));
+      selector.disabled = library.calendars.length === 0;
+      selector.value = library.activeId ?? '';
+      $('restore-folder').hidden = library.ignoredSources.length === 0;
+      $('scan-folder').textContent = folderBootstrap ? 'Rescan folder' : 'Import folder';
+    }
+
+    function finishRename(focus = true) {
+      $('rename-form').hidden = true;
+      $('title-row').hidden = false;
+      errorText('rename-error');
+      if (focus) $('rename-title').focus();
+    }
+
+    function titleExists(title, exceptId) {
+      return library.calendars.some(calendar => calendar.id !== exceptId && calendar.title.toLocaleLowerCase() === title.toLocaleLowerCase());
+    }
+
+    function switchCalendar(id) {
+      const next = library.calendars.find(calendar => calendar.id === id);
+      if (!next || next === state) return;
+      state = next;
+      library.activeId = next.id;
+      finishRename(false);
+      isPainting = false; lastPainted = null;
+      setMode('edit');
+      $('record-filter').value = 'logged';
+      errorText('range-error');
+      renderAll();
+    }
+
+    function nextCalendarId() {
+      let index = library.calendars.length + 1;
+      while (library.calendars.some(calendar => calendar.id === `calendar-${index}`)) index++;
+      return `calendar-${index}`;
+    }
+
+    function createCalendar(title) {
+      const calendar = emptyCalendar(nextCalendarId(), title, state?.start ?? DEFAULT_START, state?.end ?? DEFAULT_END);
+      library.calendars.push(calendar);
+      switchCalendar(calendar.id);
+      return calendar;
+    }
+
+    function deleteCalendar() {
+      if (!state) return;
+      const deleted = state;
+      const description = deleted.source ? ' The source CSV stays in the folder and will be ignored by future scans.' : '';
+      if (!window.confirm(`Delete “${deleted.title}” and its saved activity?${description}`)) return;
+      const index = library.calendars.indexOf(deleted);
+      library.calendars.splice(index, 1);
+      if (deleted.source && !library.ignoredSources.includes(deleted.source.key)) library.ignoredSources.push(deleted.source.key);
+      const next = library.calendars[Math.min(index, library.calendars.length - 1)];
+      state = null; library.activeId = null;
+      if (next) switchCalendar(next.id);
+      else { finishRename(false); errorText('range-error'); renderAll(); }
+      toast(`Deleted ${deleted.title}.`);
+    }
+
+    function toast(message, error = false) {
+      clearTimeout(toastTimeout);
+      $('toast').textContent = message;
+      $('toast').classList.toggle('error', error);
+      $('toast').hidden = false;
+      toastTimeout = setTimeout(() => { $('toast').hidden = true; }, 3200);
+    }
+
+    function errorText(id, message = '') {
+      $(id).textContent = message;
+      $(id).hidden = !message;
+    }
+
+    function getSummary(start = state.start, end = state.end) {
+      let active = 0, chill = 0, hours = 0;
+      for (const [date, record] of Object.entries(state.records)) {
+        if (date < start || date > end) continue;
+        hours += record.hours;
+        if (record.hours === 0) chill++; else active++;
+      }
+      const days = numberOfDays(start, end);
+      return { days, active, chill, hours: normalizeHours(hours), unknown: days - active - chill, target: state.totals[rangeKey(start, end)] };
+    }
+
+    function renderSummary() {
+      const summary = getSummary();
+      $('total-days').textContent = fmt(summary.days);
+      $('logged-hours').replaceChildren(document.createTextNode(`${fmt(summary.hours)} `), Object.assign(document.createElement('span'), { textContent: 'h' }));
+      $('active-days').textContent = fmt(summary.active);
+      $('chill-days').textContent = fmt(summary.chill);
+      $('unlogged-days').textContent = fmt(summary.unknown);
+      const difference = typeof summary.target === 'number' ? normalizeHours(summary.target - summary.hours) : null;
+      $('reported-detail').textContent = difference === null ? 'Across recorded days' : difference > 0 ? `${fmt(difference)} h left of ${fmt(summary.target)} h` : difference < 0 ? `${fmt(-difference)} h over ${fmt(summary.target)} h` : `Matches ${fmt(summary.target)} h reported`;
+      $('active-detail').textContent = summary.active ? `${fmt(summary.hours / summary.active)} h per active day` : 'Hours greater than zero';
+      $('period-label').textContent = periodLabel(state.start, state.end);
+    }
+
+    function setRangeFields() {
+      $('start-date').value = state.start;
+      $('end-date').value = state.end;
+      const key = rangeKey(state.start, state.end);
+      $('reported-total').value = state.totals[key] ?? '';
+      draftRange = key;
+    }
+
+    function rangeSegments() {
+      const firstYear = Number(state.start.slice(0, 4));
+      const lastYear = Number(state.end.slice(0, 4));
+      const segments = [];
+      for (let year = firstYear; year <= lastYear; year++) {
+        const y = String(year).padStart(4, '0');
+        segments.push({ year, start: year === firstYear ? state.start : `${y}-01-01`, end: year === lastYear ? state.end : `${y}-12-31` });
+      }
+      return segments;
+    }
+
+    function visibleSegments() {
+      const segments = rangeSegments();
+      if (segments.length <= 2) return segments;
+      return segments.filter(segment => segment.year === visibleYear);
+    }
+
+    function updateYearControl() {
+      const segments = rangeSegments();
+      const showControl = segments.length > 2;
+      $('year-control').hidden = !showControl;
+      visibleYear = showControl ? Number(state.selected.slice(0, 4)) : null;
+      if (showControl) {
+        $('year-filter').replaceChildren(...segments.map(segment => Object.assign(document.createElement('option'), { value: segment.year, textContent: segment.year })));
+        $('year-filter').value = String(visibleYear);
+      }
+    }
+
+    function calendarLayout(segment) {
+      const first = timestamp(segment.start);
+      const last = timestamp(segment.end);
+      const monday = first - weekOffset(first) * DAY;
+      const weeks = Math.floor((last - monday) / (7 * DAY)) + 1;
+      const monthLabels = [];
+      let previousMonth = -1;
+      for (let week = 0; week < weeks; week++) {
+        const firstInWeek = Math.max(first, monday + week * 7 * DAY);
+        const month = new Date(firstInWeek).getUTCMonth();
+        if (month !== previousMonth) monthLabels.push({ week, label: shortMonth.format(firstInWeek) });
+        previousMonth = month;
+      }
+      return { monday, weeks, monthLabels, first, last };
+    }
+
+    function refreshDayButton(date) {
+      const button = dayButtons.get(date);
+      if (!button) return;
+      const record = state.records[date];
+      const selected = date === state.selected;
+      button.dataset.level = level(record);
+      button.classList.toggle('selected', selected);
+      button.setAttribute('aria-pressed', String(selected));
+      button.tabIndex = selected ? 0 : -1;
+      const description = record ? `${fmt(record.hours)} hours${record.note ? ` · ${record.note}` : ''}` : 'Unlogged';
+      button.title = `${fullDate.format(timestamp(date))}\n${description}`;
+      button.setAttribute('aria-label', `${fullDate.format(timestamp(date))}, ${description}`);
+    }
+
+    function renderCalendar() {
+      const container = $('heatmap');
+      container.replaceChildren();
+      dayButtons.clear();
+      const segments = visibleSegments();
+      const showYears = rangeSegments().length > 1;
+      for (const segment of segments) {
+        const layout = calendarLayout(segment);
+        const section = document.createElement('div');
+        section.className = 'calendar-segment';
+        if (showYears) section.append(Object.assign(document.createElement('div'), { className: 'year-label', textContent: segment.year }));
+        const grid = document.createElement('div');
+        grid.className = `heatmap-grid${mode === 'paint' ? ' painting' : ''}`;
+        grid.style.gridTemplateColumns = `36px repeat(${layout.weeks}, var(--cell))`;
+        for (const month of layout.monthLabels) {
+          const header = Object.assign(document.createElement('span'), { className: 'month-label', textContent: month.label });
+          header.style.gridRow = '1'; header.style.gridColumn = String(month.week + 2); grid.append(header);
+        }
+        weekdays.forEach((name, index) => {
+          const label = Object.assign(document.createElement('span'), { className: 'weekday-label', textContent: name });
+          label.style.gridRow = String(index + 2); label.style.gridColumn = '1'; grid.append(label);
+        });
+        for (const date of datesBetween(segment.start, segment.end)) {
+          const stamp = timestamp(date);
+          const offset = Math.round((stamp - layout.monday) / DAY);
+          const button = document.createElement('button');
+          button.type = 'button'; button.className = 'day'; button.dataset.date = date;
+          button.textContent = new Date(stamp).getUTCDate();
+          button.style.gridRow = String(offset % 7 + 2);
+          button.style.gridColumn = String(Math.floor(offset / 7) + 2);
+          dayButtons.set(date, button);
+          refreshDayButton(date);
+          grid.append(button);
+        }
+        section.append(grid); container.append(section);
+      }
+    }
+
+    function renderLegend() {
+      $('legend').replaceChildren(...levels.map(item => {
+        const label = document.createElement('span'); label.className = 'legend-item';
+        const chip = document.createElement('i'); chip.className = 'swatch'; chip.style.background = item.color;
+        label.append(chip, document.createTextNode(item.label)); return label;
+      }));
+    }
+
+    function renderEditor() {
+      const record = state.records[state.selected];
+      $('selected-date').textContent = fullDate.format(timestamp(state.selected));
+      $('selected-status').textContent = record ? `${status(record)} · ${fmt(record.hours)} h` : status(record);
+      $('status-swatch').style.background = levelByKey[level(record)].color;
+      $('day-hours').value = record ? record.hours : '';
+      $('day-note').value = record ? record.note : '';
+      $('clear-day').disabled = !record;
+      $('save-next').disabled = state.selected === state.end;
+      errorText('editor-error');
+    }
+
+    function renderRecords() {
+      const filter = $('record-filter').value;
+      const entries = Object.entries(state.records).filter(([date, record]) => inRange(date) && (filter === 'logged' || (filter === 'active' ? record.hours > 0 : record.hours === 0))).sort(([a], [b]) => a.localeCompare(b));
+      $('records-empty').hidden = entries.length > 0;
+      $('records-table').hidden = !entries.length;
+      $('records-empty').textContent = filter === 'logged' ? 'No days recorded yet. Choose a day in the calendar to start.' : `No ${filter} days recorded for this range.`;
+      const fragment = document.createDocumentFragment();
+      for (const [date, record] of entries) {
+        const row = document.createElement('tr');
+        const dateCell = document.createElement('td');
+        const dateButton = Object.assign(document.createElement('button'), { type: 'button', className: 'date-link', textContent: shortDate.format(timestamp(date)) });
+        dateButton.dataset.date = date; dateCell.append(dateButton); row.append(dateCell);
+        for (const value of [fmt(record.hours), status(record), record.note]) {
+          const cell = document.createElement('td'); cell.textContent = value; row.append(cell);
+        }
+        row.lastElementChild.className = 'notes-cell'; fragment.append(row);
+      }
+      $('record-rows').replaceChildren(fragment);
+    }
+
+    function selectDay(date, { focus = false, scroll = false } = {}) {
+      if (!validDate(date) || !inRange(date)) return;
+      const previous = state.selected;
+      state.selected = date;
+      if (visibleYear !== null && Number(date.slice(0, 4)) !== visibleYear) {
+        visibleYear = Number(date.slice(0, 4)); $('year-filter').value = String(visibleYear); renderCalendar();
+      } else { refreshDayButton(previous); refreshDayButton(date); }
+      renderEditor(); persist();
+      if (focus) dayButtons.get(date)?.focus();
+      if (scroll) dayButtons.get(date)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+
+    function updateEntry(date, hours, note, { paint = false } = {}) {
+      state.records[date] = { hours: normalizeHours(hours), note };
+      refreshDayButton(date); renderSummary(); renderRecords();
+      if (!paint || date === state.selected) renderEditor();
+      persist();
+    }
+
+    function saveDay(next = false) {
+      if (!$('day-form').reportValidity()) return;
+      const raw = $('day-hours').value.trim();
+      const hours = Number(raw);
+      if (!raw || !validHours(hours)) { errorText('editor-error', 'Enter hours between 0 and 24.'); return; }
+      updateEntry(state.selected, hours, $('day-note').value.trim());
+      toast(`Saved ${shortDate.format(timestamp(state.selected))}.`);
+      if (next && state.selected < state.end) selectDay(iso(timestamp(state.selected) + DAY), { scroll: true });
+    }
+
+    function setMode(newMode) {
+      mode = newMode;
+      $('edit-mode').setAttribute('aria-pressed', String(mode === 'edit'));
+      $('paint-mode').setAttribute('aria-pressed', String(mode === 'paint'));
+      $('paint-control').hidden = mode !== 'paint';
+      $('calendar-instruction').textContent = mode === 'paint' ? 'Set hours, then click or drag across days to apply them. Use 0 to mark chill days.' : 'Select a day to record hours or add a note.';
+      document.querySelectorAll('.heatmap-grid').forEach(grid => grid.classList.toggle('painting', mode === 'paint'));
+    }
+
+    function paintDay(button) {
+      const date = button.dataset.date;
+      if (date === lastPainted) return;
+      const raw = $('paint-value').value.trim(); const hours = Number(raw);
+      if (!raw || !validHours(hours)) return;
+      lastPainted = date;
+      const note = state.records[date]?.note || '';
+      updateEntry(date, hours, note, { paint: true });
+    }
+
+    function renderAll() {
+      renderTitle(); renderCalendarSelector();
+      const empty = !state;
+      $('rename-title').hidden = empty;
+      $('delete-calendar').disabled = empty;
+      for (const id of ['import-csv', 'export-csv', 'export-png']) $(id).disabled = empty;
+      $('calendar-empty').hidden = !empty;
+      for (const id of ['range-form', 'stats-card', 'calendar-workspace', 'records-section']) $(id).hidden = empty;
+      if (state) {
+        setRangeFields(); updateYearControl(); renderSummary(); renderCalendar(); renderEditor(); renderRecords();
+      } else {
+        dayButtons.clear(); $('heatmap').replaceChildren();
+      }
+      persist();
+    }
+
+    $('rename-title').addEventListener('click', () => {
+      if (!state) return;
+      $('title-input').value = state.title;
+      errorText('rename-error');
+      $('title-row').hidden = true;
+      $('rename-form').hidden = false;
+      $('title-input').focus();
+      $('title-input').select();
+    });
+    $('rename-form').addEventListener('submit', event => {
+      event.preventDefault();
+      const title = $('title-input').value.trim();
+      if (!title) { $('title-input').focus(); return; }
+      if (titleExists(title, state.id)) { errorText('rename-error', 'A calendar with this name already exists.'); return; }
+      state.title = title;
+      renderTitle(); renderCalendarSelector(); persist(); finishRename(); toast('Calendar renamed.');
+    });
+    $('cancel-rename').addEventListener('click', () => finishRename());
+    $('title-input').addEventListener('keydown', event => { if (event.key === 'Escape') finishRename(); });
+
+    $('calendar-selector').addEventListener('change', () => switchCalendar($('calendar-selector').value));
+    $('delete-calendar').addEventListener('click', deleteCalendar);
+    $('new-calendar').addEventListener('click', () => {
+      $('new-calendar-name').value = '';
+      errorText('new-calendar-error');
+      $('calendar-dialog').showModal();
+      $('new-calendar-name').focus();
+    });
+    $('cancel-new-calendar').addEventListener('click', () => $('calendar-dialog').close());
+    $('new-calendar-form').addEventListener('submit', event => {
+      event.preventDefault();
+      const title = $('new-calendar-name').value.trim();
+      if (!title) { $('new-calendar-name').focus(); return; }
+      if (titleExists(title)) { errorText('new-calendar-error', 'A calendar with this name already exists.'); return; }
+      createCalendar(title);
+      $('calendar-dialog').close();
+      toast(`Created ${title}.`);
+    });
+
+    $('range-form').addEventListener('submit', event => {
+      event.preventDefault();
+      const start = $('start-date').value, end = $('end-date').value;
+      if (!validDate(start) || !validDate(end) || start > end) { errorText('range-error', 'Select a valid start date and an end date on or after it.'); return; }
+      const targetRaw = $('reported-total').value.trim();
+      const target = targetRaw ? Number(targetRaw) : null;
+      if (target !== null && (!Number.isFinite(target) || target < 0)) { errorText('range-error', 'Reported hours must be zero or greater.'); return; }
+      state.start = start; state.end = end;
+      if (!inRange(state.selected)) state.selected = start;
+      const key = rangeKey(start, end);
+      if (target === null) delete state.totals[key]; else state.totals[key] = target;
+      errorText('range-error'); renderAll();
+    });
+    for (const id of ['start-date', 'end-date']) {
+      $(id).addEventListener('change', () => {
+        const key = rangeKey($('start-date').value, $('end-date').value);
+        if (key !== draftRange) { $('reported-total').value = state.totals[key] ?? ''; draftRange = key; }
+        errorText('range-error');
+      });
+      $(id).addEventListener('paste', event => {
+        const raw = event.clipboardData?.getData('text').trim();
+        if (!raw || !/^\d{8}$/.test(raw)) return;
+        const date = `${raw.slice(0, 4)}-${raw.slice(4, 6)}-${raw.slice(6)}`;
+        if (validDate(date)) { event.preventDefault(); $(id).value = date; $(id).dispatchEvent(new Event('change')); }
+      });
+    }
+    $('day-form').addEventListener('submit', event => { event.preventDefault(); saveDay(); });
+    $('save-next').addEventListener('click', () => saveDay(true));
+    $('clear-day').addEventListener('click', () => {
+      if (!state.records[state.selected]) return;
+      delete state.records[state.selected]; refreshDayButton(state.selected); renderSummary(); renderEditor(); renderRecords(); persist(); toast('Entry cleared.');
+    });
+    document.querySelectorAll('.quick-hours button').forEach(button => button.addEventListener('click', () => { $('day-hours').value = button.dataset.hours; $('day-hours').focus(); }));
+    $('edit-mode').addEventListener('click', () => setMode('edit'));
+    $('paint-mode').addEventListener('click', () => setMode('paint'));
+    $('heatmap').addEventListener('click', event => {
+      const button = event.target.closest('.day');
+      if (!button) return;
+      if (mode === 'edit') selectDay(button.dataset.date);
+      else if (event.detail === 0 && $('paint-value').reportValidity()) { lastPainted = null; paintDay(button); }
+    });
+    $('heatmap').addEventListener('pointerdown', event => {
+      const button = event.target.closest('.day');
+      if (mode !== 'paint' || !button || event.button !== 0) return;
+      if (!$('paint-value').value.trim() || !validHours(Number($('paint-value').value))) { toast('Enter hours between 0 and 24 to paint.', true); return; }
+      event.preventDefault(); isPainting = true; lastPainted = null; paintDay(button);
+    });
+    $('heatmap').addEventListener('pointermove', event => {
+      if (!isPainting) return;
+      const button = document.elementFromPoint(event.clientX, event.clientY)?.closest('.day');
+      if (button) paintDay(button);
+    });
+    for (const event of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(event, () => { isPainting = false; lastPainted = null; });
+    $('heatmap').addEventListener('keydown', event => {
+      const button = event.target.closest('.day');
+      const offsets = { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 };
+      if (!button || !(event.key in offsets)) return;
+      event.preventDefault();
+      const next = iso(timestamp(button.dataset.date) + offsets[event.key] * DAY);
+      if (inRange(next)) selectDay(next, { focus: true });
+    });
+    $('year-filter').addEventListener('change', () => {
+      visibleYear = Number($('year-filter').value);
+      const segment = rangeSegments().find(item => item.year === visibleYear);
+      if (segment) { state.selected = segment.start; renderCalendar(); renderEditor(); persist(); }
+    });
+    $('record-filter').addEventListener('change', renderRecords);
+    $('record-rows').addEventListener('click', event => {
+      const button = event.target.closest('.date-link');
+      if (button) { setMode('edit'); selectDay(button.dataset.date, { scroll: true }); $('day-editor').scrollIntoView({ block: 'nearest' }); }
+    });
+
+    function saveBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a'); link.href = url; link.download = filename; document.body.append(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    function csvField(value) { return `"${String(value ?? '').replaceAll('"', '""')}"`; }
+    function csvFilename(title) {
+      const safeName = title.replace(/[<>:"/\\|?*\x00-\x1f]/g, '-').replace(/[. ]+$/g, '').trim();
+      const base = safeName || DEFAULT_TITLE;
+      return /\.csv$/i.test(base) ? base : `${base}.csv`;
+    }
+    function exportCsv() {
+      const rows = ['Date,Hours,Status,Notes'];
+      for (const date of datesBetween(state.start, state.end)) {
+        const record = state.records[date];
+        rows.push([date, record?.hours ?? '', status(record), record?.note ?? ''].map(csvField).join(','));
+      }
+      saveBlob(new Blob(['\ufeff', rows.join('\r\n')], { type: 'text/csv;charset=utf-8' }), csvFilename(state.title));
+    }
+
+    function parseCsv(text) {
+      const rows = []; let row = [], field = '', quoted = false, closedQuote = false;
+      const finishField = () => { row.push(field); field = ''; closedQuote = false; };
+      const finishRow = () => { finishField(); if (row.some(value => value.trim())) rows.push(row); row = []; };
+      text = text.replace(/^\ufeff/, '');
+      for (let i = 0; i < text.length; i++) {
+        const char = text[i];
+        if (quoted) {
+          if (char === '"') {
+            if (text[i + 1] === '"') { field += '"'; i++; } else { quoted = false; closedQuote = true; }
+          } else field += char;
+        } else if (char === '"' && !field && !closedQuote) quoted = true;
+        else if (char === ',') finishField();
+        else if (char === '\n' || char === '\r') { if (char === '\r' && text[i + 1] === '\n') i++; finishRow(); }
+        else if (closedQuote) { if (char !== ' ' && char !== '\t') throw new Error('Invalid text after a quoted CSV field.'); }
+        else field += char;
+      }
+      if (quoted) throw new Error('An opening quote is missing its closing quote.');
+      if (field || row.length || closedQuote) finishRow();
+      return rows;
+    }
+
+    function parseActivityCsv(text) {
+      const rows = parseCsv(text);
+      if (!rows.length) throw new Error('The CSV file is empty.');
+      const header = rows.shift().map(name => name.trim().toLowerCase());
+      const dateIndex = header.indexOf('date'), hoursIndex = header.indexOf('hours');
+      const noteIndex = header.findIndex(name => ['note', 'notes', 'what i did', 'what i did / notes'].includes(name));
+      if (dateIndex < 0 || hoursIndex < 0) throw new Error('The CSV needs Date and Hours columns. Notes are optional.');
+      const records = {}; const dates = [];
+      for (const [index, row] of rows.entries()) {
+        let date = (row[dateIndex] || '').trim();
+        if (/^\d{8}$/.test(date)) date = `${date.slice(0,4)}-${date.slice(4,6)}-${date.slice(6)}`;
+        const raw = (row[hoursIndex] || '').trim();
+        if (!validDate(date)) throw new Error(`Invalid date on CSV row ${index + 2}.`);
+        dates.push(date);
+        if (!raw) continue;
+        const hours = Number(raw);
+        if (!validHours(hours)) throw new Error(`Hours must be between 0 and 24 on CSV row ${index + 2}.`);
+        if (Object.hasOwn(records, date)) throw new Error(`Duplicate date ${date} in the CSV.`);
+        records[date] = { hours: normalizeHours(hours), note: noteIndex < 0 ? '' : (row[noteIndex] || '').trim() };
+      }
+      if (!dates.length) throw new Error('No dated rows were found.');
+      dates.sort();
+      return { records, start: dates[0], end: dates.at(-1) };
+    }
+
+    async function importCsv(file) {
+      const destination = state;
+      if (!destination) return;
+      try {
+        const imported = parseActivityCsv(await file.text());
+        if (!library.calendars.includes(destination)) throw new Error('The destination calendar was deleted.');
+        const conflicts = Object.keys(imported.records).filter(date => Object.hasOwn(destination.records, date)).length;
+        if (conflicts && !window.confirm(`Replace ${conflicts} existing daily ${conflicts === 1 ? 'entry' : 'entries'} in ${destination.title} with the imported values?`)) return;
+        Object.assign(destination.records, imported.records);
+        if (imported.start < destination.start || imported.end > destination.end) { destination.start = imported.start; destination.end = imported.end; destination.selected = imported.start; }
+        if (destination === state) renderAll(); else persist();
+        toast(`Imported ${fmt(Object.keys(imported.records).length)} daily entries into ${destination.title}.`);
+      } catch (error) { toast(error.message, true); }
+      finally { $('csv-file').value = ''; }
+    }
+
+    function activitySnapshot(calendar) {
+      const entries = Object.entries(calendar.records).sort(([a], [b]) => a.localeCompare(b));
+      return JSON.stringify([calendar.start, calendar.end, entries.map(([date, record]) => [date, record.hours, record.note])]);
+    }
+
+    function folderCalendarTitle(path) {
+      const base = path.split('/').at(-1).replace(/\.csv$/i, '').trim() || 'Imported calendar';
+      if (!titleExists(base)) return base;
+      const relative = path.replace(/\.csv$/i, '');
+      if (relative !== base && !titleExists(relative)) return relative;
+      let suffix = 2;
+      while (titleExists(`${base} (${suffix})`)) suffix++;
+      return `${base} (${suffix})`;
+    }
+
+    function showFolderScan(message, issues = []) {
+      $('folder-info').hidden = false;
+      $('folder-message').textContent = message;
+      $('folder-details').hidden = issues.length === 0;
+      $('folder-issues').replaceChildren(...issues.map(issue => Object.assign(document.createElement('li'), { textContent: issue })));
+    }
+
+    function importFolderFiles(files, prefix, scanErrors = [], restore = false, folderName = '') {
+      let added = 0, refreshed = 0, existingCount = 0, ignored = 0, skipped = 0;
+      const issues = [...scanErrors];
+      const foundKeys = new Set(files.map(file => `${prefix}${file.path}`));
+      if (restore) library.ignoredSources = library.ignoredSources.filter(key => !foundKeys.has(key));
+      for (const file of files) {
+        const key = `${prefix}${file.path}`;
+        if (library.ignoredSources.includes(key)) { ignored++; continue; }
+        try {
+          const parsed = parseActivityCsv(file.text);
+          const snapshot = activitySnapshot(parsed);
+          const linked = library.calendars.find(calendar => calendar.source?.key === key);
+          if (linked) {
+            if (linked.source.snapshot === snapshot) { existingCount++; continue; }
+            const current = activitySnapshot(linked);
+            if (current === snapshot) {
+              linked.source.snapshot = snapshot; existingCount++; continue;
+            }
+            if (current !== linked.source.snapshot) {
+              skipped++; issues.push(`${file.path} changed on disk. Your edited calendar was preserved.`); continue;
+            }
+            linked.start = parsed.start; linked.end = parsed.end; linked.records = parsed.records;
+            if (linked.selected < linked.start || linked.selected > linked.end) linked.selected = linked.start;
+            linked.source.snapshot = snapshot;
+            refreshed++; continue;
+          }
+          const name = file.path.split('/').at(-1).replace(/\.csv$/i, '');
+          const matching = library.calendars.find(calendar => !calendar.source && calendar.title.toLocaleLowerCase() === name.toLocaleLowerCase() && activitySnapshot(calendar) === snapshot);
+          if (matching) {
+            matching.source = { key, path: file.path, snapshot }; existingCount++; continue;
+          }
+          const created = emptyCalendar(nextCalendarId(), folderCalendarTitle(file.path), parsed.start, parsed.end);
+          created.records = parsed.records;
+          created.source = { key, path: file.path, snapshot };
+          library.calendars.push(created); added++;
+        } catch (error) { skipped++; issues.push(`${file.path}: ${error.message}`); }
+      }
+      if (!state && library.calendars.length) switchCalendar(library.calendars[0].id); else renderAll();
+      const parts = [`${fmt(files.length + scanErrors.length)} CSV ${files.length + scanErrors.length === 1 ? 'file' : 'files'} found`];
+      if (added) parts.push(`${fmt(added)} added`);
+      if (refreshed) parts.push(`${fmt(refreshed)} refreshed`);
+      if (existingCount) parts.push(`${fmt(existingCount)} already loaded`);
+      if (ignored) parts.push(`${fmt(ignored)} removed calendar${ignored === 1 ? '' : 's'} ignored`);
+      if (skipped || scanErrors.length) parts.push(`${fmt(skipped + scanErrors.length)} skipped`);
+      showFolderScan(`${folderName ? `${folderName}: ` : ''}${parts.join(' · ')}`, issues);
+    }
+
+    function setFolderBusy(busy) {
+      folderScanRunning = busy;
+      $('scan-folder').disabled = busy;
+      $('restore-folder').disabled = busy;
+    }
+
+    async function scanServerFolder(restore = false) {
+      if (folderScanRunning) return;
+      setFolderBusy(true); showFolderScan('Scanning folder and subfolders…');
+      try {
+        const response = await fetch('./api/scan');
+        if (!response.ok) throw new Error('The folder could not be scanned.');
+        const result = await response.json();
+        importFolderFiles(result.files, 'folder:', result.errors, restore, folderBootstrap.name);
+      } catch (error) { showFolderScan(error.message); }
+      finally { setFolderBusy(false); }
+    }
+
+    async function scanBrowserFolder(fileList, restore = false) {
+      if (folderScanRunning) return;
+      setFolderBusy(true); showFolderScan('Reading selected folder and subfolders…');
+      const files = [], errors = [];
+      try {
+        for (const file of Array.from(fileList).filter(item => /\.csv$/i.test(item.name))) {
+          const path = file.webkitRelativePath || file.name;
+          try { files.push({ path, text: await file.text() }); }
+          catch (error) { errors.push(`${path}: ${error.message}`); }
+        }
+        importFolderFiles(files, 'browser:', errors, restore);
+      } finally { setFolderBusy(false); $('folder-files').value = ''; }
+    }
+
+    function requestFolderScan(restore = false) {
+      if (folderBootstrap) scanServerFolder(restore);
+      else { restoringFolder = restore; $('folder-files').click(); }
+    }
+
+    function roundedRect(context, x, y, width, height, radius) {
+      context.beginPath(); context.roundRect(x, y, width, height, radius); context.fill();
+    }
+    function exportPng() {
+      const segments = visibleSegments();
+      const layouts = segments.map(calendarLayout);
+      const cell = 28, gap = 4, pitch = cell + gap, margin = 38;
+      const maxWeeks = Math.max(...layouts.map(layout => layout.weeks));
+      const width = Math.max(700, 2 * margin + 55 + maxWeeks * pitch);
+      const segmentHeight = 288;
+      const height = 154 + segments.length * segmentHeight + 52;
+      const canvas = document.createElement('canvas'); canvas.width = width * 2; canvas.height = height * 2;
+      const context = canvas.getContext('2d'); context.scale(2, 2);
+      context.fillStyle = '#ffffff'; context.fillRect(0, 0, width, height);
+      const drawText = (text, x, y, size = 12, color = '#607268', weight = 400, align = 'left') => {
+        context.font = `${weight} ${size}px -apple-system, BlinkMacSystemFont, Arial, sans-serif`; context.fillStyle = color; context.textAlign = align; context.fillText(text, x, y);
+      };
+      const start = segments[0].start, end = segments.at(-1).end;
+      const summary = getSummary(start, end);
+      context.font = '700 25px -apple-system, BlinkMacSystemFont, Arial, sans-serif';
+      const titleWidth = context.measureText(state.title).width;
+      const titleSize = Math.min(25, 25 * (width - 2 * margin) / Math.max(1, titleWidth));
+      drawText(state.title, margin, 48, titleSize, '#1a3026', 700);
+      drawText(periodLabel(start, end), margin, 73, 14);
+      const statLabels = ['Calendar days', 'Logged hours', 'Active days', 'Chill days', 'Unlogged days'];
+      const statValues = [summary.days, summary.hours, summary.active, summary.chill, summary.unknown];
+      for (let i = 0; i < statLabels.length; i++) {
+        const x = margin + i * ((width - margin * 2) / 5);
+        drawText(statLabels[i], x, 109, 11);
+        drawText(`${fmt(statValues[i])}${i === 1 ? ' h' : ''}`, x, 135, 19, i === 2 ? '#256143' : '#1a3026', 700);
+      }
+      for (const [index, segment] of segments.entries()) {
+        const layout = layouts[index], top = 174 + index * segmentHeight;
+        if (segments.length > 1 || rangeSegments().length > 1) drawText(String(segment.year), margin, top, 12, '#1a3026', 700);
+        const gridX = margin + 55, gridY = top + 24;
+        for (const month of layout.monthLabels) drawText(month.label, gridX + month.week * pitch, gridY - 6, 11);
+        for (const [day, label] of weekdays.entries()) drawText(label, gridX - 10, gridY + day * pitch + 18, 11, '#607268', 400, 'right');
+        for (const date of datesBetween(segment.start, segment.end)) {
+          const stamp = timestamp(date), offset = Math.round((stamp - layout.monday) / DAY);
+          const key = level(state.records[date]);
+          const x = gridX + Math.floor(offset / 7) * pitch, y = gridY + offset % 7 * pitch;
+          context.fillStyle = levelByKey[key].color; roundedRect(context, x, y, cell, cell, 5);
+          drawText(String(new Date(stamp).getUTCDate()), x + cell / 2, y + 18, 10, key === 'level4' ? '#ffffff' : key === 'unknown' ? '#748278' : '#28543b', 500, 'center');
+        }
+      }
+      const legendY = height - 31; let legendX = margin;
+      for (const item of levels) {
+        context.fillStyle = item.color; roundedRect(context, legendX, legendY - 11, 13, 13, 3);
+        drawText(item.label, legendX + 18, legendY, 11);
+        context.font = '400 11px Arial, sans-serif'; legendX += 36 + context.measureText(item.label).width;
+      }
+      canvas.toBlob(blob => { if (blob) saveBlob(blob, `activity-${start}-to-${end}.png`); else toast('The image could not be created. Try a smaller date range.', true); }, 'image/png');
+    }
+
+    $('import-csv').addEventListener('click', () => $('csv-file').click());
+    $('csv-file').addEventListener('change', () => { if ($('csv-file').files[0]) importCsv($('csv-file').files[0]); });
+    $('scan-folder').addEventListener('click', () => requestFolderScan());
+    $('restore-folder').addEventListener('click', () => requestFolderScan(true));
+    $('folder-files').addEventListener('change', () => { if ($('folder-files').files.length) scanBrowserFolder($('folder-files').files, restoringFolder); });
+    $('export-csv').addEventListener('click', exportCsv);
+    $('export-png').addEventListener('click', exportPng);
+    renderLegend(); renderAll();
+    if (folderBootstrap) scanServerFolder();
+  </script>
+</body>
+</html>
