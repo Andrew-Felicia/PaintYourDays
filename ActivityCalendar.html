@@ -7,7 +7,7 @@
   <title>Activity Calendar</title>
   <style>
     :root {
-      --background: #f4f6f2; --surface: #ffffff; --ink: #1a3026; --muted: #607268;
+      --background: #f2f5f1; --surface: #ffffff; --ink: #1a3026; --muted: #607268;
       --line: #dfe7df; --primary: #256143; --primary-dark: #18482f;
       --unknown: #f0f3ef; --chill: #cdd6d0; --level1: #c4e7c5; --level2: #8bcf97;
       --level3: #4ca66c; --level4: #22653e; --cell: 32px; --gap: 4px;
@@ -23,7 +23,7 @@
       outline: 3px solid #79af8a; outline-offset: 3px;
     }
     .shell { width: min(1400px, 100%); padding: 30px 38px 52px; margin: auto; }
-    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 28px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 16px; padding: 18px 22px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 3px 12px #18332306; }
     .brand { display: flex; align-items: center; gap: 13px; min-width: 0; }
     .brand-copy { min-width: 0; }
     .title-row { display: flex; align-items: center; gap: 9px; }
@@ -33,8 +33,8 @@
     .rename-form { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 5px; }
     .rename-form input { width: min(320px, 100%); min-height: 36px; padding: 7px 10px; font-size: 16px; }
     .rename-form .button { min-height: 36px; padding: 7px 10px; }
-    .brand-icon { display: grid; grid-template-columns: repeat(3, 8px); gap: 3px; padding: 9px; background: #fff; border: 1px solid var(--line); border-radius: 11px; flex-shrink: 0; }
-    .brand-icon i { width: 8px; height: 8px; border-radius: 2px; background: var(--level1); }
+    .brand-icon { display: grid; grid-template-columns: repeat(3, 9px); gap: 3px; padding: 10px; background: #edf4ee; border: 1px solid #d5e5d7; border-radius: 12px; flex-shrink: 0; }
+    .brand-icon i { width: 9px; height: 9px; border-radius: 2px; background: var(--level1); }
     .brand-icon i:nth-child(2n) { background: var(--level2); }
     .brand-icon i:nth-child(3n) { background: var(--level4); }
     .brand-icon i:nth-child(5) { background: var(--chill); }
@@ -44,6 +44,25 @@
     .muted { color: var(--muted); }
     .small { font-size: 12px; }
     .top-actions, .toolbar, .quick-hours, .editor-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .top-actions { justify-content: flex-end; flex-shrink: 0; }
+    .document-info { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 8px; margin-top: 5px; font-size: 12px; color: var(--muted); }
+    #document-filename { overflow-wrap: anywhere; }
+    .file-state { display: inline-flex; gap: 5px; align-items: center; font-weight: 650; color: var(--muted); }
+    .file-state::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #91a197; }
+    .file-state[data-status="dirty"] { color: #966c28; }
+    .file-state[data-status="dirty"]::before { background: #d7a54f; }
+    .file-state[data-status="saved"] { color: var(--primary); }
+    .file-state[data-status="saved"]::before { background: #4ca66c; }
+    #storage-status { font-size: 11px; margin-top: 3px; }
+    .action-divider { height: 27px; width: 1px; background: var(--line); margin: 0 3px; }
+    .export-menu { position: relative; }
+    .export-menu summary { list-style: none; cursor: pointer; }
+    .export-menu summary::-webkit-details-marker { display:none; }
+    .export-menu summary::after { content: '⌄'; font-size: 15px; line-height: 1; margin-left: 4px; }
+    .export-menu[open] summary { background: #edf4ee; border-color: #b6cabc; }
+    .export-popover { position: absolute; z-index: 20; right: 0; top: calc(100% + 6px); min-width: 175px; padding: 5px; border: 1px solid var(--line); border-radius: 10px; background: white; box-shadow: 0 8px 26px #18332320; }
+    .export-popover button { text-align: left; width: 100%; padding: 10px 12px; background: transparent; border: 0; border-radius: 6px; color: var(--ink); font-size: 13px; }
+    .export-popover button:hover { background: #eef5ef; }
     .button { display: inline-flex; justify-content: center; align-items: center; gap: 7px; min-height: 40px; border: 1px solid #cedbd0; border-radius: 8px; padding: 8px 13px; font-size: 13px; font-weight: 620; background: white; color: var(--ink); white-space: nowrap; }
     .button:hover { background: #f1f6f1; border-color: #a9beac; }
     .button.primary { background: var(--primary); border-color: var(--primary); color: white; }
@@ -143,7 +162,7 @@
     .toast.error { background: #8c3333; border-color: #8c3333; }
     [hidden] { display: none !important; }
     @media (max-width: 1000px) { .shell { padding: 25px 24px 40px; } .workspace { grid-template-columns: minmax(0, 1fr) 265px; } .heatmap-card, .editor { padding: 18px; } .stat { padding: 0 14px; } }
-    @media (max-width: 760px) { .shell { padding: 20px 15px 35px; } .workspace { grid-template-columns: 1fr; } .editor { position: static; } .topbar { align-items: flex-start; flex-direction: column; gap: 12px; margin-bottom: 17px; } .stats { grid-template-columns: repeat(3, 1fr); row-gap: 17px; } .stat:nth-child(4) { border-left: 0; } .range-card { padding: 17px; } .range-form .period-text { margin-left: 0; width: 100%; text-align: left; } .range-form { gap: 10px; } .range-form input[type="date"] { min-width: 138px; width: 100%; } .range-form .field { flex: 1; } .range-form .field:nth-child(3) { flex: 0; } .range-form .button { flex: 1; } :root { --cell: 29px; --gap: 4px; } }
+    @media (max-width: 760px) { .shell { padding: 20px 15px 35px; } .workspace { grid-template-columns: 1fr; } .editor { position: static; } .topbar { align-items: flex-start; flex-direction: column; gap: 15px; padding: 16px 17px; margin-bottom: 15px; } .top-actions { justify-content: flex-start; flex-shrink: 1; width: 100%; } .action-divider { display: none; } .export-popover { right: auto; left: 0; } .stats { grid-template-columns: repeat(3, 1fr); row-gap: 17px; } .stat:nth-child(4) { border-left: 0; } .range-card { padding: 17px; } .range-form .period-text { margin-left: 0; width: 100%; text-align: left; } .range-form { gap: 10px; } .range-form input[type="date"] { min-width: 138px; width: 100%; } .range-form .field { flex: 1; } .range-form .field:nth-child(3) { flex: 0; } .range-form .button { flex: 1; } :root { --cell: 29px; --gap: 4px; } }
     @media (max-width: 380px) { .stat { padding: 0 9px; } .stat-value { font-size: 25px; } .heatmap-card, .editor, .recent { padding: 14px; } }
   </style>
 </head>
@@ -160,14 +179,23 @@
             <button type="button" class="button quiet" id="cancel-rename">Cancel</button>
             <p id="rename-error" role="alert" hidden></p>
           </form>
-          <p class="muted small" id="storage-status">Saved locally on this device</p>
+          <div class="document-info" id="document-info"><span id="document-filename"></span><span class="file-state" id="file-state" role="status"></span></div>
+          <p class="muted small" id="storage-status">Changes backed up locally</p>
         </div>
       </div>
       <div class="top-actions">
-        <input type="file" id="csv-file" accept=".csv,text/csv" hidden>
-        <button class="button" type="button" id="import-csv">Import CSV</button>
-        <button class="button" type="button" id="export-csv">Export CSV</button>
-        <button class="button primary" type="button" id="export-png" title="Download the visible calendar as an image">Export PNG</button>
+        <input type="file" id="csv-file" accept=".csv,text/csv" multiple hidden>
+        <button class="button" type="button" id="open-csv" title="Open CSV files as separate calendars (⌘O)">Open…</button>
+        <button class="button primary" type="button" id="save-csv" title="Save to the current CSV file (⌘S)">Save</button>
+        <button class="button" type="button" id="save-as-csv" title="Choose a new file location for this calendar (⇧⌘S)">Save As…</button>
+        <span class="action-divider" aria-hidden="true"></span>
+        <details class="export-menu" id="export-menu">
+          <summary class="button">Export</summary>
+          <div class="export-popover">
+            <button type="button" id="export-csv">CSV copy</button>
+            <button type="button" id="export-png">PNG image</button>
+          </div>
+        </details>
       </div>
     </header>
 
@@ -175,13 +203,13 @@
       <div class="calendar-switcher">
         <label class="field">Your calendars<select id="calendar-selector" aria-label="Switch calendar"></select></label>
         <button class="button" id="new-calendar" type="button">+ New calendar</button>
-        <button class="button danger" id="delete-calendar" type="button">Delete calendar</button>
         <input type="file" id="folder-files" webkitdirectory directory multiple hidden>
-        <button class="button" id="scan-folder" type="button">Import folder</button>
+        <button class="button" id="scan-folder" type="button">Open folder…</button>
+        <button class="button danger" id="delete-calendar" type="button">Delete calendar</button>
         <button class="button quiet" id="restore-folder" type="button" hidden>Restore removed files</button>
-        <div class="folder-info" id="folder-info" hidden><p id="folder-message" role="status"></p><details id="folder-details" hidden><summary>Scan details</summary><ul id="folder-issues"></ul></details></div>
+        <div class="folder-info" id="folder-info" hidden><p id="folder-message" role="status"></p><details id="folder-details" hidden><summary>Details</summary><ul id="folder-issues"></ul></details></div>
       </div>
-      <p class="calendar-empty" id="calendar-empty" hidden>No calendars yet. Create a calendar or import a folder of CSV files.</p>
+      <p class="calendar-empty" id="calendar-empty" hidden>No calendars yet. Create a calendar, open a CSV or open a folder of CSV files.</p>
       <form id="range-form" class="range-form">
         <label class="field">Start date<input id="start-date" type="date" min="0001-01-01" max="9999-12-31" required></label>
         <label class="field">End date<input id="end-date" type="date" min="0001-01-01" max="9999-12-31" required></label>
@@ -320,6 +348,18 @@
       if (stored.source && typeof stored.source.key === 'string' && typeof stored.source.path === 'string' && typeof stored.source.snapshot === 'string') {
         clean.source = { key: stored.source.key, path: stored.source.path, snapshot: stored.source.snapshot };
       }
+      if (stored.file && typeof stored.file.name === 'string' && typeof stored.file.snapshot === 'string' && validDate(stored.file.start) && validDate(stored.file.end) && stored.file.start <= stored.file.end) {
+        clean.file = { name: stored.file.name, snapshot: stored.file.snapshot, start: stored.file.start, end: stored.file.end };
+        const extras = stored.file.extras;
+        if (extras && Array.isArray(extras.headers) && extras.headers.every(header => typeof header === 'string')) {
+          clean.file.extras = { headers: extras.headers, rows: Object.fromEntries(Object.entries(extras.rows || {}).filter(([date, values]) => validDate(date) && Array.isArray(values) && values.length === extras.headers.length && values.every(value => typeof value === 'string'))) };
+        }
+      } else if (clean.source) {
+        try {
+          const [start, end] = JSON.parse(clean.source.snapshot);
+          if (validDate(start) && validDate(end) && start <= end) clean.file = { name: clean.source.path.split('/').at(-1), snapshot: clean.source.snapshot, start, end };
+        } catch { /* Older imported calendars can still be saved using Save As. */ }
+      }
       return clean;
     }
 
@@ -359,9 +399,97 @@
     let lastQueuedDiskPayload = folderBootstrap?.state ? JSON.stringify(library) : null;
     let restoringFolder = false;
     let folderScanRunning = false;
+    let fileBusy = false;
+    let handleDatabase;
     const dayButtons = new Map();
+    const fileHandles = new Map();
+
+    function openHandleDatabase() {
+      if (!window.indexedDB) return Promise.resolve(null);
+      if (!handleDatabase) handleDatabase = new Promise(resolve => {
+        try {
+          const request = window.indexedDB.open('activity-calendar-files', 1);
+          request.onupgradeneeded = () => request.result.createObjectStore('handles');
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => resolve(null);
+          request.onblocked = () => resolve(null);
+        } catch { resolve(null); }
+      });
+      return handleDatabase;
+    }
+
+    async function handleStorage(mode, action) {
+      const database = await openHandleDatabase();
+      if (!database) return null;
+      try {
+        return await new Promise((resolve, reject) => {
+          const transaction = database.transaction('handles', mode);
+          const request = action(transaction.objectStore('handles'));
+          transaction.oncomplete = () => resolve(request.result);
+          transaction.onerror = () => reject(transaction.error);
+          transaction.onabort = () => reject(transaction.error);
+        });
+      } catch { return null; }
+    }
+
+    function rememberFileHandle(calendar, handle) {
+      if (!handle) return;
+      fileHandles.set(calendar.id, handle);
+      void handleStorage('readwrite', store => store.put(handle, calendar.id));
+    }
+
+    async function getCalendarHandle(calendar) {
+      if (!calendar.file) return null;
+      const cached = fileHandles.get(calendar.id);
+      if (cached) return cached;
+      const saved = await handleStorage('readonly', store => store.get(calendar.id));
+      if (saved && saved.kind === 'file' && saved.name === calendar.file.name) {
+        fileHandles.set(calendar.id, saved);
+        return saved;
+      }
+      return null;
+    }
+
+    function forgetFileHandle(id) {
+      fileHandles.delete(id);
+      void handleStorage('readwrite', store => store.delete(id));
+    }
+
+    function documentData(calendar) {
+      let start = calendar.file && calendar.file.start < calendar.start ? calendar.file.start : calendar.start;
+      let end = calendar.file && calendar.file.end > calendar.end ? calendar.file.end : calendar.end;
+      for (const date of Object.keys(calendar.records)) {
+        if (date < start) start = date;
+        if (date > end) end = date;
+      }
+      return { start, end, records: { ...calendar.records }, extras: calendar.file?.extras };
+    }
+
+    function isFileDirty(calendar) {
+      return !calendar.file || activitySnapshot(documentData(calendar)) !== calendar.file.snapshot;
+    }
+
+    function renderDocumentStatus() {
+      const empty = !state;
+      $('document-info').hidden = empty;
+      $('document-filename').textContent = state?.file?.name ?? 'New calendar';
+      const dirty = state && isFileDirty(state);
+      $('file-state').textContent = state?.file ? (dirty ? 'Unsaved changes' : 'Saved') : 'Unsaved to CSV';
+      $('file-state').dataset.status = dirty ? 'dirty' : 'saved';
+      $('save-csv').disabled = empty || fileBusy;
+      $('save-as-csv').disabled = empty || fileBusy;
+      $('delete-calendar').disabled = empty || fileBusy;
+      $('save-csv').textContent = fileBusy ? 'Saving…' : 'Save';
+    }
+
+    function associateFile(calendar, name, data, handle = null) {
+      calendar.file = { name, start: data.start, end: data.end, snapshot: activitySnapshot(data) };
+      if (data.extras) calendar.file.extras = data.extras;
+      if (handle) rememberFileHandle(calendar, handle);
+    }
 
     function persist() {
+      renderDocumentStatus();
       if (folderBootstrap) {
         const payload = JSON.stringify(library);
         if (payload === lastQueuedDiskPayload) {
@@ -389,8 +517,8 @@
       }
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(library));
-        $('storage-status').textContent = 'Saved locally on this device';
-      } catch { $('storage-status').textContent = 'Session only · Export CSV to save your data'; }
+        $('storage-status').textContent = 'Changes backed up locally';
+      } catch { $('storage-status').textContent = 'Session only · Save your calendar to a CSV'; }
     }
 
     function renderTitle() {
@@ -405,7 +533,7 @@
       selector.disabled = library.calendars.length === 0;
       selector.value = library.activeId ?? '';
       $('restore-folder').hidden = library.ignoredSources.length === 0;
-      $('scan-folder').textContent = folderBootstrap ? 'Rescan folder' : 'Import folder';
+      $('scan-folder').textContent = folderBootstrap ? 'Rescan folder' : 'Open folder…';
     }
 
     function finishRename(focus = true) {
@@ -433,9 +561,8 @@
     }
 
     function nextCalendarId() {
-      let index = library.calendars.length + 1;
-      while (library.calendars.some(calendar => calendar.id === `calendar-${index}`)) index++;
-      return `calendar-${index}`;
+      const unique = globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+      return `calendar-${unique}`;
     }
 
     function createCalendar(title) {
@@ -452,6 +579,7 @@
       if (!window.confirm(`Delete “${deleted.title}” and its saved activity?${description}`)) return;
       const index = library.calendars.indexOf(deleted);
       library.calendars.splice(index, 1);
+      forgetFileHandle(deleted.id);
       if (deleted.source && !library.ignoredSources.includes(deleted.source.key)) library.ignoredSources.push(deleted.source.key);
       const next = library.calendars[Math.min(index, library.calendars.length - 1)];
       state = null; library.activeId = null;
@@ -694,7 +822,8 @@
       const empty = !state;
       $('rename-title').hidden = empty;
       $('delete-calendar').disabled = empty;
-      for (const id of ['import-csv', 'export-csv', 'export-png']) $(id).disabled = empty;
+      $('export-menu').hidden = empty;
+      for (const id of ['export-csv', 'export-png']) $(id).disabled = empty;
       $('calendar-empty').hidden = !empty;
       for (const id of ['range-form', 'stats-card', 'calendar-workspace', 'records-section']) $(id).hidden = empty;
       if (state) {
@@ -725,9 +854,14 @@
     $('cancel-rename').addEventListener('click', () => finishRename());
     $('title-input').addEventListener('keydown', event => { if (event.key === 'Escape') finishRename(); });
 
-    $('calendar-selector').addEventListener('change', () => switchCalendar($('calendar-selector').value));
+    $('calendar-selector').addEventListener('change', () => {
+      const selectedId = $('calendar-selector').value;
+      if (state && !savePendingDay()) { $('calendar-selector').value = state.id; return; }
+      switchCalendar(selectedId);
+    });
     $('delete-calendar').addEventListener('click', deleteCalendar);
     $('new-calendar').addEventListener('click', () => {
+      if (state && !savePendingDay()) return;
       $('new-calendar-name').value = '';
       errorText('new-calendar-error');
       $('calendar-dialog').showModal();
@@ -827,13 +961,160 @@
       const base = safeName || DEFAULT_TITLE;
       return /\.csv$/i.test(base) ? base : `${base}.csv`;
     }
-    function exportCsv() {
-      const rows = ['Date,Hours,Status,Notes'];
-      for (const date of datesBetween(state.start, state.end)) {
-        const record = state.records[date];
-        rows.push([date, record?.hours ?? '', status(record), record?.note ?? ''].map(csvField).join(','));
+    function calendarCsvBlob(calendar) {
+      const extraHeaders = calendar.extras?.headers ?? [];
+      const rows = [`Date,Hours,Status,Notes${extraHeaders.length ? `,${extraHeaders.map(csvField).join(',')}` : ''}`];
+      for (const date of datesBetween(calendar.start, calendar.end)) {
+        const record = calendar.records[date];
+        const extraValues = calendar.extras?.rows[date] ?? extraHeaders.map(() => '');
+        rows.push([date, record?.hours ?? '', status(record), record?.note ?? '', ...extraValues].map(csvField).join(','));
       }
-      saveBlob(new Blob(['\ufeff', rows.join('\r\n')], { type: 'text/csv;charset=utf-8' }), csvFilename(state.title));
+      return new Blob(['\ufeff', rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    }
+
+    function exportCsv() {
+      if (state && savePendingDay()) return exportFileCopy(calendarCsvBlob(state), csvFilename(state.title), 'CSV file', 'text/csv', '.csv');
+    }
+
+    function savePendingDay() {
+      const record = state.records[state.selected];
+      const rawHours = $('day-hours').value.trim();
+      const note = $('day-note').value.trim();
+      if (!record && !rawHours && !note) return true;
+      const hours = Number(rawHours);
+      if (record && rawHours && hours === record.hours && note === record.note) return true;
+      if (!rawHours || !validHours(hours)) {
+        errorText('editor-error', 'Enter hours between 0 and 24 for the selected day before saving the calendar.');
+        $('day-hours').focus();
+        return false;
+      }
+      updateEntry(state.selected, hours, note);
+      return true;
+    }
+
+    async function writeFile(handle, blob) {
+      let writable;
+      try {
+        writable = await handle.createWritable();
+        await writable.write(blob);
+        await writable.close();
+        writable = null;
+      } catch (error) {
+        if (writable) {
+          try { await writable.abort(); } catch { /* The browser has already closed the stream. */ }
+        }
+        throw error;
+      }
+    }
+
+    async function exportFileCopy(blobOrPromise, filename, description, mime, extension) {
+      try {
+        let destination = null;
+        if (typeof window.showSaveFilePicker === 'function') {
+          try {
+            destination = await window.showSaveFilePicker({ suggestedName: filename, id: 'activity-calendar-export', types: [{ description, accept: { [mime]: [extension] } }], excludeAcceptAllOption: true });
+          } catch (error) {
+            if (error.name === 'AbortError') return;
+            if (error.name !== 'SecurityError') throw error;
+          }
+        }
+        const blob = await blobOrPromise;
+        if (!blob) throw new Error('The image could not be created.');
+        if (destination) { await writeFile(destination, blob); toast(`Exported ${destination.name}.`); }
+        else saveBlob(blob, filename);
+      } catch (error) { toast(`Could not export: ${error.message}`, true); }
+    }
+
+    async function sameFileHandle(first, second) {
+      if (!first || !second) return false;
+      if (first === second) return true;
+      try { return typeof first.isSameEntry === 'function' && await first.isSameEntry(second); }
+      catch { return false; }
+    }
+
+    async function findCalendarByHandle(handle) {
+      if (!handle) return null;
+      for (const calendar of library.calendars) {
+        if (calendar.file?.name !== handle.name) continue;
+        if (await sameFileHandle(await getCalendarHandle(calendar), handle)) return calendar;
+      }
+      return null;
+    }
+
+    async function canWriteFile(handle) {
+      const options = { mode: 'readwrite' };
+      if (typeof handle.queryPermission !== 'function' || await handle.queryPermission(options) === 'granted') return true;
+      return typeof handle.requestPermission === 'function' && await handle.requestPermission(options) === 'granted';
+    }
+
+    function finishFileSave(calendar, handle, data, keepSource) {
+      if (library.calendars.includes(calendar)) {
+        if (calendar.source && keepSource) calendar.source.snapshot = activitySnapshot(data);
+        else if (!keepSource) delete calendar.source;
+        associateFile(calendar, handle.name, data, handle);
+        persist();
+      }
+      toast(`Saved ${handle.name}.`);
+    }
+
+    async function saveAsFile(calendar) {
+      const filename = csvFilename(calendar.title);
+      if (typeof window.showSaveFilePicker !== 'function') {
+        saveBlob(calendarCsvBlob(documentData(calendar)), filename);
+        toast('CSV copy downloaded. Open in Chrome to choose a file and enable Save.');
+        return;
+      }
+      const handle = await window.showSaveFilePicker({
+        suggestedName: filename,
+        id: 'activity-calendar-csv',
+        types: [{ description: 'CSV file', accept: { 'text/csv': ['.csv'] } }],
+        excludeAcceptAllOption: true,
+      });
+      const other = await findCalendarByHandle(handle);
+      if (other && other !== calendar) {
+        toast(`${handle.name} is already open in ${other.title}. Choose another filename.`, true);
+        return;
+      }
+      const keepSource = await sameFileHandle(await getCalendarHandle(calendar), handle);
+      const data = documentData(calendar);
+      await writeFile(handle, calendarCsvBlob(data));
+      finishFileSave(calendar, handle, data, keepSource);
+    }
+
+    async function saveCurrentFile(calendar) {
+      const handle = await getCalendarHandle(calendar);
+      if (!handle) { await saveAsFile(calendar); return; }
+      if (!await canWriteFile(handle)) {
+        toast('Permission to save to this file was not granted. Choose Save As to create a copy.', true);
+        return;
+      }
+      const existing = await handle.getFile();
+      let diskData;
+      try { diskData = parseActivityCsv(await existing.text()); }
+      catch { diskData = null; }
+      const diskSnapshot = diskData ? activitySnapshot(diskData) : null;
+      if (diskSnapshot !== calendar.file.snapshot && !window.confirm(`${handle.name} has changed since you opened or saved it. Replace it with the current calendar?`)) return;
+      const data = documentData(calendar);
+      if (diskData) data.extras = diskData.extras;
+      await writeFile(handle, calendarCsvBlob(data));
+      finishFileSave(calendar, handle, data, true);
+    }
+
+    async function saveCalendar(asNew = false) {
+      if (!state || fileBusy || !savePendingDay()) return;
+      const calendar = state;
+      fileBusy = true; renderDocumentStatus();
+      try {
+        if (asNew || !calendar.file) await saveAsFile(calendar);
+        else await saveCurrentFile(calendar);
+      } catch (error) {
+        if (error.name === 'AbortError') return;
+        if (error.name === 'SecurityError') toast('The save dialog is unavailable here. Open the HTML in Chrome or use Export to download a copy.', true);
+        else if (error.name === 'NotFoundError') toast('The original file is unavailable. Use Save As to choose a new location.', true);
+        else toast(`Could not save the CSV: ${error.message}`, true);
+      } finally {
+        fileBusy = false; renderDocumentStatus();
+      }
     }
 
     function parseCsv(text) {
@@ -861,10 +1142,14 @@
     function parseActivityCsv(text) {
       const rows = parseCsv(text);
       if (!rows.length) throw new Error('The CSV file is empty.');
-      const header = rows.shift().map(name => name.trim().toLowerCase());
+      const originalHeader = rows.shift();
+      const header = originalHeader.map(name => name.trim().toLowerCase());
       const dateIndex = header.indexOf('date'), hoursIndex = header.indexOf('hours');
       const noteIndex = header.findIndex(name => ['note', 'notes', 'what i did', 'what i did / notes'].includes(name));
       if (dateIndex < 0 || hoursIndex < 0) throw new Error('The CSV needs Date and Hours columns. Notes are optional.');
+      const knownColumns = new Set([dateIndex, hoursIndex, noteIndex, header.indexOf('status')]);
+      const extraIndexes = originalHeader.map((_, index) => index).filter(index => !knownColumns.has(index));
+      const extras = { headers: extraIndexes.map(index => originalHeader[index]), rows: {} };
       const records = {}; const dates = [];
       for (const [index, row] of rows.entries()) {
         let date = (row[dateIndex] || '').trim();
@@ -872,6 +1157,7 @@
         const raw = (row[hoursIndex] || '').trim();
         if (!validDate(date)) throw new Error(`Invalid date on CSV row ${index + 2}.`);
         dates.push(date);
+        if (extraIndexes.length) extras.rows[date] = extraIndexes.map(column => row[column] ?? '');
         if (!raw) continue;
         const hours = Number(raw);
         if (!validHours(hours)) throw new Error(`Hours must be between 0 and 24 on CSV row ${index + 2}.`);
@@ -880,23 +1166,78 @@
       }
       if (!dates.length) throw new Error('No dated rows were found.');
       dates.sort();
-      return { records, start: dates[0], end: dates.at(-1) };
+      return { records, start: dates[0], end: dates.at(-1), extras: extraIndexes.length ? extras : undefined };
     }
 
-    async function importCsv(file) {
-      const destination = state;
-      if (!destination) return;
+    async function openCsvFile(file, handle = null) {
+      const parsed = parseActivityCsv(await file.text());
+      const snapshot = activitySnapshot(parsed);
+      const stem = file.name.replace(/\.csv$/i, '');
+      let existing = await findCalendarByHandle(handle);
+      if (!existing) {
+        for (const calendar of library.calendars) {
+          if (calendar.file?.name !== file.name && calendar.title.toLocaleLowerCase() !== stem.toLocaleLowerCase()) continue;
+          if (activitySnapshot(documentData(calendar)) !== snapshot) continue;
+          const previous = await getCalendarHandle(calendar);
+          if (handle && previous && !await sameFileHandle(previous, handle)) continue;
+          existing = calendar; break;
+        }
+      }
+      if (existing) {
+        if (isFileDirty(existing) && activitySnapshot(documentData(existing)) !== snapshot) {
+          if (handle) rememberFileHandle(existing, handle);
+          return { calendar: existing, keptEdits: true };
+        }
+        existing.start = parsed.start; existing.end = parsed.end; existing.records = parsed.records;
+        if (existing.selected < parsed.start || existing.selected > parsed.end) existing.selected = parsed.start;
+        associateFile(existing, file.name, parsed, handle);
+        if (existing.source) existing.source.snapshot = snapshot;
+        return { calendar: existing, keptEdits: false };
+      }
+      const calendar = emptyCalendar(nextCalendarId(), folderCalendarTitle(file.name), parsed.start, parsed.end);
+      calendar.records = parsed.records;
+      associateFile(calendar, file.name, parsed, handle);
+      library.calendars.push(calendar);
+      return { calendar, keptEdits: false };
+    }
+
+    async function openCsvFiles(items) {
+      const opened = [], errors = [];
+      for (const item of items) {
+        try {
+          const file = item.file ?? await item.handle.getFile();
+          opened.push(await openCsvFile(file, item.handle ?? null));
+        } catch (error) {
+          errors.push(`${item.file?.name ?? item.handle?.name ?? 'CSV'}: ${error.message}`);
+        }
+      }
+      if (opened.length) {
+        const first = opened[0].calendar;
+        if (state === first) renderAll(); else switchCalendar(first.id);
+        const kept = opened.some(result => result.keptEdits);
+        const message = opened.length === 1 ? `Opened ${first.title}.` : `Opened ${fmt(opened.length)} calendars.`;
+        toast(`${message}${kept ? ' Existing unsaved edits were kept.' : ''}${errors.length ? ` ${errors.length} could not be opened.` : ''}`);
+      }
+      if (errors.length) showFolderScan(`${fmt(errors.length)} CSV ${errors.length === 1 ? 'file could' : 'files could'} not be opened.`, errors);
+      if (!opened.length && errors.length) toast(errors[0], true);
+    }
+
+    async function requestOpenCsv() {
+      if (state && !savePendingDay()) return;
+      if (typeof window.showOpenFilePicker !== 'function') { $('csv-file').click(); return; }
       try {
-        const imported = parseActivityCsv(await file.text());
-        if (!library.calendars.includes(destination)) throw new Error('The destination calendar was deleted.');
-        const conflicts = Object.keys(imported.records).filter(date => Object.hasOwn(destination.records, date)).length;
-        if (conflicts && !window.confirm(`Replace ${conflicts} existing daily ${conflicts === 1 ? 'entry' : 'entries'} in ${destination.title} with the imported values?`)) return;
-        Object.assign(destination.records, imported.records);
-        if (imported.start < destination.start || imported.end > destination.end) { destination.start = imported.start; destination.end = imported.end; destination.selected = imported.start; }
-        if (destination === state) renderAll(); else persist();
-        toast(`Imported ${fmt(Object.keys(imported.records).length)} daily entries into ${destination.title}.`);
-      } catch (error) { toast(error.message, true); }
-      finally { $('csv-file').value = ''; }
+        const handles = await window.showOpenFilePicker({
+          multiple: true,
+          id: 'activity-calendar-csv',
+          types: [{ description: 'CSV files', accept: { 'text/csv': ['.csv'] } }],
+          excludeAcceptAllOption: true,
+        });
+        await openCsvFiles(handles.map(handle => ({ handle })));
+      } catch (error) {
+        if (error.name === 'AbortError') return;
+        if (error.name === 'SecurityError') $('csv-file').click();
+        else toast(`Could not open the CSV: ${error.message}`, true);
+      }
     }
 
     function activitySnapshot(calendar) {
@@ -905,7 +1246,7 @@
     }
 
     function folderCalendarTitle(path) {
-      const base = path.split('/').at(-1).replace(/\.csv$/i, '').trim() || 'Imported calendar';
+      const base = path.split('/').at(-1).replace(/\.csv$/i, '').trim() || 'Untitled calendar';
       if (!titleExists(base)) return base;
       const relative = path.replace(/\.csv$/i, '');
       if (relative !== base && !titleExists(relative)) return relative;
@@ -921,7 +1262,12 @@
       $('folder-issues').replaceChildren(...issues.map(issue => Object.assign(document.createElement('li'), { textContent: issue })));
     }
 
-    function importFolderFiles(files, prefix, scanErrors = [], restore = false, folderName = '') {
+    function associateFolderFile(calendar, file, key, parsed, snapshot) {
+      calendar.source = { key, path: file.path, snapshot };
+      associateFile(calendar, file.path.split('/').at(-1), parsed, file.handle);
+    }
+
+    async function importFolderFiles(files, prefix, scanErrors = [], restore = false, folderName = '') {
       let added = 0, refreshed = 0, existingCount = 0, ignored = 0, skipped = 0;
       const issues = [...scanErrors];
       const foundKeys = new Set(files.map(file => `${prefix}${file.path}`));
@@ -932,29 +1278,34 @@
         try {
           const parsed = parseActivityCsv(file.text);
           const snapshot = activitySnapshot(parsed);
-          const linked = library.calendars.find(calendar => calendar.source?.key === key);
+          const linked = library.calendars.find(calendar => calendar.source?.key === key) ?? await findCalendarByHandle(file.handle);
           if (linked) {
-            if (linked.source.snapshot === snapshot) { existingCount++; continue; }
-            const current = activitySnapshot(linked);
+            const previousSnapshot = linked.source?.snapshot ?? linked.file?.snapshot;
+            if (previousSnapshot === snapshot) { associateFolderFile(linked, file, key, parsed, snapshot); existingCount++; continue; }
+            const current = activitySnapshot(documentData(linked));
             if (current === snapshot) {
-              linked.source.snapshot = snapshot; existingCount++; continue;
+              associateFolderFile(linked, file, key, parsed, snapshot); existingCount++; continue;
             }
-            if (current !== linked.source.snapshot) {
+            if (current !== previousSnapshot) {
+              if (file.handle) rememberFileHandle(linked, file.handle);
               skipped++; issues.push(`${file.path} changed on disk. Your edited calendar was preserved.`); continue;
             }
             linked.start = parsed.start; linked.end = parsed.end; linked.records = parsed.records;
             if (linked.selected < linked.start || linked.selected > linked.end) linked.selected = linked.start;
-            linked.source.snapshot = snapshot;
+            associateFolderFile(linked, file, key, parsed, snapshot);
             refreshed++; continue;
           }
           const name = file.path.split('/').at(-1).replace(/\.csv$/i, '');
-          const matching = library.calendars.find(calendar => !calendar.source && calendar.title.toLocaleLowerCase() === name.toLocaleLowerCase() && activitySnapshot(calendar) === snapshot);
+          const matching = library.calendars.find(calendar => !calendar.source && calendar.title.toLocaleLowerCase() === name.toLocaleLowerCase() && activitySnapshot(documentData(calendar)) === snapshot);
           if (matching) {
-            matching.source = { key, path: file.path, snapshot }; existingCount++; continue;
+            const previousHandle = await getCalendarHandle(matching);
+            if (!file.handle || !previousHandle || await sameFileHandle(previousHandle, file.handle)) {
+              associateFolderFile(matching, file, key, parsed, snapshot); existingCount++; continue;
+            }
           }
           const created = emptyCalendar(nextCalendarId(), folderCalendarTitle(file.path), parsed.start, parsed.end);
           created.records = parsed.records;
-          created.source = { key, path: file.path, snapshot };
+          associateFolderFile(created, file, key, parsed, snapshot);
           library.calendars.push(created); added++;
         } catch (error) { skipped++; issues.push(`${file.path}: ${error.message}`); }
       }
@@ -981,7 +1332,7 @@
         const response = await fetch('./api/scan');
         if (!response.ok) throw new Error('The folder could not be scanned.');
         const result = await response.json();
-        importFolderFiles(result.files, 'folder:', result.errors, restore, folderBootstrap.name);
+        await importFolderFiles(result.files, 'folder:', result.errors, restore, folderBootstrap.name);
       } catch (error) { showFolderScan(error.message); }
       finally { setFolderBusy(false); }
     }
@@ -996,19 +1347,53 @@
           try { files.push({ path, text: await file.text() }); }
           catch (error) { errors.push(`${path}: ${error.message}`); }
         }
-        importFolderFiles(files, 'browser:', errors, restore);
+        await importFolderFiles(files, 'browser:', errors, restore);
       } finally { setFolderBusy(false); $('folder-files').value = ''; }
     }
 
-    function requestFolderScan(restore = false) {
-      if (folderBootstrap) scanServerFolder(restore);
-      else { restoringFolder = restore; $('folder-files').click(); }
+    async function scanDirectoryHandle(directory, restore = false) {
+      if (folderScanRunning) return;
+      setFolderBusy(true); showFolderScan('Opening folder and subfolders…');
+      const files = [], errors = [];
+      async function visit(folder, parent) {
+        try {
+          for await (const entry of folder.values()) {
+            const path = `${parent}/${entry.name}`;
+            if (entry.kind === 'directory') await visit(entry, path);
+            else if (entry.kind === 'file' && /\.csv$/i.test(entry.name)) {
+              try { files.push({ path, text: await (await entry.getFile()).text(), handle: entry }); }
+              catch (error) { errors.push(`${path}: ${error.message}`); }
+            }
+          }
+        } catch (error) { errors.push(`${parent}: ${error.message}`); }
+      }
+      try {
+        await visit(directory, directory.name);
+        files.sort((a, b) => a.path.localeCompare(b.path));
+        await importFolderFiles(files, 'browser:', errors, restore);
+      } finally { setFolderBusy(false); }
+    }
+
+    async function requestFolderScan(restore = false) {
+      if (state && !savePendingDay()) return;
+      if (folderBootstrap) { await scanServerFolder(restore); return; }
+      restoringFolder = restore;
+      if (typeof window.showDirectoryPicker !== 'function') { $('folder-files').click(); return; }
+      try {
+        const directory = await window.showDirectoryPicker({ id: 'activity-calendar-folder', mode: 'read' });
+        await scanDirectoryHandle(directory, restore);
+      } catch (error) {
+        if (error.name === 'AbortError') return;
+        if (error.name === 'SecurityError') $('folder-files').click();
+        else toast(`Could not open the folder: ${error.message}`, true);
+      }
     }
 
     function roundedRect(context, x, y, width, height, radius) {
       context.beginPath(); context.roundRect(x, y, width, height, radius); context.fill();
     }
     function exportPng() {
+      if (!state || !savePendingDay()) return;
       const segments = visibleSegments();
       const layouts = segments.map(calendarLayout);
       const cell = 28, gap = 4, pitch = cell + gap, margin = 38;
@@ -1056,16 +1441,31 @@
         drawText(item.label, legendX + 18, legendY, 11);
         context.font = '400 11px Arial, sans-serif'; legendX += 36 + context.measureText(item.label).width;
       }
-      canvas.toBlob(blob => { if (blob) saveBlob(blob, `activity-${start}-to-${end}.png`); else toast('The image could not be created. Try a smaller date range.', true); }, 'image/png');
+      const filename = csvFilename(state.title).replace(/\.csv$/i, '.png');
+      const blob = new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+      return exportFileCopy(blob, filename, 'PNG image', 'image/png', '.png');
     }
 
-    $('import-csv').addEventListener('click', () => $('csv-file').click());
-    $('csv-file').addEventListener('change', () => { if ($('csv-file').files[0]) importCsv($('csv-file').files[0]); });
+    $('open-csv').addEventListener('click', requestOpenCsv);
+    $('csv-file').addEventListener('change', async () => {
+      if ($('csv-file').files.length) await openCsvFiles(Array.from($('csv-file').files, file => ({ file })));
+      $('csv-file').value = '';
+    });
     $('scan-folder').addEventListener('click', () => requestFolderScan());
     $('restore-folder').addEventListener('click', () => requestFolderScan(true));
     $('folder-files').addEventListener('change', () => { if ($('folder-files').files.length) scanBrowserFolder($('folder-files').files, restoringFolder); });
-    $('export-csv').addEventListener('click', exportCsv);
-    $('export-png').addEventListener('click', exportPng);
+    $('save-csv').addEventListener('click', () => saveCalendar());
+    $('save-as-csv').addEventListener('click', () => saveCalendar(true));
+    $('export-csv').addEventListener('click', () => { $('export-menu').open = false; exportCsv(); });
+    $('export-png').addEventListener('click', () => { $('export-menu').open = false; exportPng(); });
+    document.addEventListener('click', event => { if ($('export-menu').open && !$('export-menu').contains(event.target)) $('export-menu').open = false; });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') $('export-menu').open = false;
+      if (!event.metaKey && !event.ctrlKey) return;
+      const key = event.key.toLowerCase();
+      if (key === 's') { event.preventDefault(); saveCalendar(event.shiftKey); }
+      if (key === 'o') { event.preventDefault(); requestOpenCsv(); }
+    });
     renderLegend(); renderAll();
     if (folderBootstrap) scanServerFolder();
   </script>
