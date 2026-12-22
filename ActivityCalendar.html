@@ -101,6 +101,7 @@
     .stat-label { color: var(--muted); font-size: 12px; font-weight: 620; }
     .stat-value { font-size: clamp(24px, 3vw, 34px); letter-spacing: -1.2px; line-height: 1.15; margin-top: 6px; font-weight: 710; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .stat-value span { font-size: 15px; color: var(--muted); font-weight: 500; letter-spacing: 0; }
+    #logged-hours { font-size: clamp(21px, 2.4vw, 32px); white-space: normal; }
     .stat-detail { min-height: 17px; color: var(--muted); font-size: 11px; margin-top: 5px; }
     .stat.active .stat-value { color: var(--primary); }
     .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 305px; align-items: start; gap: 18px; }
@@ -113,6 +114,7 @@
     .segmented button[aria-pressed="true"] { color: var(--primary); background: white; box-shadow: 0 1px 4px #193f2220; }
     .paint-control { gap: 7px; display: inline-flex; align-items: center; font-size: 12px; color: var(--muted); }
     .paint-control input { min-height: 33px; width: 72px; padding: 5px 8px; }
+    .paint-control select { min-height: 33px; padding: 5px 8px; }
     .heatmap-scroll { overflow-x: auto; padding: 2px 4px 8px; scrollbar-color: #c3d2c7 transparent; }
     .calendar-segment + .calendar-segment { margin-top: 20px; padding-top: 15px; border-top: 1px solid var(--line); }
     .year-label { font-size: 13px; font-weight: 720; margin: 0 0 7px 1px; }
@@ -138,6 +140,10 @@
     .day-status .swatch { width: 10px; height: 10px; }
     .editor label.field { margin-bottom: 13px; }
     .editor input, .editor textarea { width: 100%; }
+    .duration-label { display: flex; flex-direction: column; gap: 6px; margin-bottom: 13px; font-size: 12px; font-weight: 650; color: var(--muted); }
+    .duration-field { display: flex; gap: 7px; align-items: center; }
+    .duration-field input { flex: 1; min-width: 0; width: auto; font-size: 15px; font-weight: 400; }
+    .duration-field select { flex: 0 0 93px; padding: 10px 8px; font-size: 13px; }
     .editor textarea { min-height: 106px; resize: vertical; }
     .quick-hours { gap: 6px; margin: -5px 0 17px; }
     .quick-hours button { border: 1px solid #dbe5db; background: #f7faf6; color: var(--primary); border-radius: 6px; font-size: 12px; padding: 5px 9px; }
@@ -222,7 +228,7 @@
 
     <section class="stats card" id="stats-card" aria-label="Activity summary">
       <div class="stat"><div class="stat-label">Calendar days</div><div id="total-days" class="stat-value">78</div><div class="stat-detail">Inclusive date range</div></div>
-      <div class="stat"><div class="stat-label">Logged hours</div><div id="logged-hours" class="stat-value">0 <span>h</span></div><div id="reported-detail" class="stat-detail"></div></div>
+      <div class="stat"><div class="stat-label">Logged time</div><div id="logged-hours" class="stat-value">0 min</div><div id="reported-detail" class="stat-detail"></div></div>
       <div class="stat active"><div class="stat-label">Active days</div><div id="active-days" class="stat-value">0</div><div id="active-detail" class="stat-detail">Hours greater than zero</div></div>
       <div class="stat"><div class="stat-label">Chill days</div><div id="chill-days" class="stat-value">0</div><div class="stat-detail">Zero hours recorded</div></div>
       <div class="stat"><div class="stat-label">Unlogged days</div><div id="unlogged-days" class="stat-value">78</div><div class="stat-detail">Hours still unknown</div></div>
@@ -237,9 +243,9 @@
         <div class="toolbar">
           <div class="segmented" role="group" aria-label="Calendar interaction mode">
             <button id="edit-mode" type="button" aria-pressed="true">Edit day</button>
-            <button id="paint-mode" type="button" aria-pressed="false">Paint hours</button>
+            <button id="paint-mode" type="button" aria-pressed="false">Paint time</button>
           </div>
-          <label class="paint-control" id="paint-control" hidden>Hours <input id="paint-value" type="number" min="0" max="24" step="any" value="1" aria-label="Hours to paint"></label>
+          <div class="paint-control" id="paint-control" hidden>Duration <input id="paint-value" type="number" min="0" max="24" step="any" value="1" aria-label="Time to paint"><select id="paint-unit" aria-label="Paint time unit"><option value="h">Hours</option><option value="min">Minutes</option></select></div>
         </div>
         <div id="heatmap" class="heatmap-scroll"></div>
         <div id="legend" class="legend" aria-label="Heatmap color legend"></div>
@@ -250,9 +256,9 @@
         <h2 class="editor-heading" id="selected-date"></h2>
         <p class="day-status"><i id="status-swatch" class="swatch" aria-hidden="true"></i><span id="selected-status"></span></p>
         <form id="day-form">
-          <label class="field">Hours spent<input id="day-hours" type="number" min="0" max="24" step="any" placeholder="e.g. 1.5" required></label>
-          <div class="quick-hours" aria-label="Quick hour choices">
-            <button type="button" data-hours="0">Chill</button><button type="button" data-hours="0.5">½ h</button><button type="button" data-hours="1">1 h</button><button type="button" data-hours="2">2 h</button><button type="button" data-hours="4">4 h</button>
+          <div class="duration-label"><label for="day-hours">Time spent</label><div class="duration-field"><input id="day-hours" type="number" min="0" max="24" step="any" placeholder="e.g. 1.5" required><select id="day-unit" aria-label="Time unit"><option value="h">Hours</option><option value="min">Minutes</option></select></div></div>
+          <div class="quick-hours" aria-label="Quick duration choices">
+            <button type="button" data-duration="0" data-unit="min">Chill</button><button type="button" data-duration="10" data-unit="min">10 min</button><button type="button" data-duration="25" data-unit="min">25 min</button><button type="button" data-duration="30" data-unit="min">30 min</button><button type="button" data-duration="40" data-unit="min">40 min</button><button type="button" data-duration="1" data-unit="h">1 h</button><button type="button" data-duration="2" data-unit="h">2 h</button><button type="button" data-duration="3" data-unit="h">3 h</button><button type="button" data-duration="4" data-unit="h">4 h</button>
           </div>
           <label class="field">What I did <textarea id="day-note" placeholder="Add a note about this day…"></textarea></label>
           <div class="editor-actions"><button class="button primary" type="submit">Save day</button><button class="button" type="button" id="save-next">Save &amp; next</button></div>
@@ -265,7 +271,7 @@
     <section class="card recent" id="records-section" aria-label="Daily records">
       <div class="section-head"><h2>Daily records</h2><select id="record-filter" aria-label="Filter daily records"><option value="logged">Recorded days</option><option value="active">Active days</option><option value="chill">Chill days</option></select></div>
       <div id="records-empty" class="empty">No days recorded yet. Choose a day in the calendar to start.</div>
-      <div id="records-table" class="table-wrap" hidden><table><thead><tr><th>Date</th><th>Hours</th><th>Status</th><th>What I did</th></tr></thead><tbody id="record-rows"></tbody></table></div>
+      <div id="records-table" class="table-wrap" hidden><table><thead><tr><th>Date</th><th>Time spent</th><th>Status</th><th>What I did</th></tr></thead><tbody id="record-rows"></tbody></table></div>
     </section>
   </main>
   <dialog class="calendar-dialog" id="calendar-dialog" aria-labelledby="new-calendar-heading">
@@ -313,7 +319,8 @@
     const rangeKey = (start, end) => `${start}/${end}`;
     const validDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && value >= '0001-01-01' && Number.isFinite(timestamp(value)) && iso(timestamp(value)) === value;
     const validHours = hours => typeof hours === 'number' && Number.isFinite(hours) && hours >= 0 && hours <= 24;
-    const normalizeHours = hours => Math.round(hours * 1e6) / 1e6;
+    const normalizeHours = hours => Math.round(hours * 1e12) / 1e12;
+    const equalHours = (first, second) => first === second || (first > 0 && second > 0 && Math.abs(first - second) < 1e-6);
     const inRange = date => date >= state.start && date <= state.end;
     const numberOfDays = (start, end) => Math.round((timestamp(end) - timestamp(start)) / DAY) + 1;
     const weekOffset = stamp => (new Date(stamp).getUTCDay() + 6) % 7;
@@ -321,6 +328,49 @@
     const level = record => !record ? 'unknown' : record.hours === 0 ? 'chill' : record.hours < 1 ? 'level1' : record.hours < 2 ? 'level2' : record.hours < 4 ? 'level3' : 'level4';
     const status = record => !record ? 'Unlogged' : record.hours === 0 ? 'Chill day' : 'Active day';
     const periodLabel = (start, end) => `${shortDate.format(timestamp(start))} – ${shortDate.format(timestamp(end))}`;
+
+    function durationText(hours) {
+      const totalMinutes = Math.round(hours * 6000) / 100;
+      if (hours > 0 && totalMinutes === 0) return '<0.01 min';
+      const wholeHours = Math.floor(totalMinutes / 60);
+      const minutes = Math.round((totalMinutes - wholeHours * 60) * 100) / 100;
+      if (!wholeHours) return `${fmt(minutes)} min`;
+      return minutes ? `${fmt(wholeHours)} h ${fmt(minutes)} min` : `${fmt(wholeHours)} h`;
+    }
+
+    function durationUnit(unitId) { return $(unitId).value === 'min' ? 'min' : 'h'; }
+
+    function durationValue(hours, unit) {
+      if (unit === 'h') return hours;
+      const minutes = hours * 60;
+      const wholeMinutes = Math.round(minutes);
+      return (wholeMinutes > 0 || minutes === 0) && Math.abs(minutes - wholeMinutes) < 0.0001 ? wholeMinutes : Math.round(minutes * 1e8) / 1e8;
+    }
+
+    function setDurationInput(inputId, unitId, value, unit) {
+      const input = $(inputId);
+      $(unitId).value = unit;
+      input.dataset.unit = unit;
+      input.max = unit === 'min' ? 1440 : 24;
+      input.placeholder = unit === 'min' ? 'e.g. 25' : 'e.g. 1.5';
+      input.value = value;
+    }
+
+    function readDurationHours(inputId, unitId) {
+      const raw = $(inputId).value.trim();
+      if (!raw) return null;
+      const amount = Number(raw);
+      return durationUnit(unitId) === 'min' ? amount / 60 : amount;
+    }
+
+    function changeDurationUnit(inputId, unitId) {
+      const input = $(inputId);
+      const unit = durationUnit(unitId);
+      const raw = input.value.trim();
+      const hours = input.dataset.unit === 'min' ? Number(raw) / 60 : Number(raw);
+      const value = raw && validHours(hours) ? durationValue(hours, unit) : raw;
+      setDurationInput(inputId, unitId, value, unit);
+    }
 
     function emptyCalendar(id, title, start, end) {
       return { id, title, start, end, selected: start, records: {}, totals: {} };
@@ -615,13 +665,13 @@
     function renderSummary() {
       const summary = getSummary();
       $('total-days').textContent = fmt(summary.days);
-      $('logged-hours').replaceChildren(document.createTextNode(`${fmt(summary.hours)} `), Object.assign(document.createElement('span'), { textContent: 'h' }));
+      $('logged-hours').textContent = durationText(summary.hours);
       $('active-days').textContent = fmt(summary.active);
       $('chill-days').textContent = fmt(summary.chill);
       $('unlogged-days').textContent = fmt(summary.unknown);
       const difference = typeof summary.target === 'number' ? normalizeHours(summary.target - summary.hours) : null;
-      $('reported-detail').textContent = difference === null ? 'Across recorded days' : difference > 0 ? `${fmt(difference)} h left of ${fmt(summary.target)} h` : difference < 0 ? `${fmt(-difference)} h over ${fmt(summary.target)} h` : `Matches ${fmt(summary.target)} h reported`;
-      $('active-detail').textContent = summary.active ? `${fmt(summary.hours / summary.active)} h per active day` : 'Hours greater than zero';
+      $('reported-detail').textContent = difference === null ? 'Across recorded days' : Math.abs(difference) < 0.0001 ? `Matches ${durationText(summary.target)} reported` : difference > 0 ? `${durationText(difference)} left of ${durationText(summary.target)}` : `${durationText(-difference)} over ${durationText(summary.target)}`;
+      $('active-detail').textContent = summary.active ? `${durationText(summary.hours / summary.active)} per active day` : 'Time greater than zero';
       $('period-label').textContent = periodLabel(state.start, state.end);
     }
 
@@ -686,7 +736,7 @@
       button.classList.toggle('selected', selected);
       button.setAttribute('aria-pressed', String(selected));
       button.tabIndex = selected ? 0 : -1;
-      const description = record ? `${fmt(record.hours)} hours${record.note ? ` · ${record.note}` : ''}` : 'Unlogged';
+      const description = record ? `${durationText(record.hours)}${record.note ? ` · ${record.note}` : ''}` : 'Unlogged';
       button.title = `${fullDate.format(timestamp(date))}\n${description}`;
       button.setAttribute('aria-label', `${fullDate.format(timestamp(date))}, ${description}`);
     }
@@ -740,9 +790,10 @@
     function renderEditor() {
       const record = state.records[state.selected];
       $('selected-date').textContent = fullDate.format(timestamp(state.selected));
-      $('selected-status').textContent = record ? `${status(record)} · ${fmt(record.hours)} h` : status(record);
+      $('selected-status').textContent = record ? `${status(record)} · ${durationText(record.hours)}` : status(record);
       $('status-swatch').style.background = levelByKey[level(record)].color;
-      $('day-hours').value = record ? record.hours : '';
+      const unit = record && record.hours > 0 && record.hours < 1 ? 'min' : durationUnit('day-unit');
+      setDurationInput('day-hours', 'day-unit', record ? durationValue(record.hours, unit) : '', unit);
       $('day-note').value = record ? record.note : '';
       $('clear-day').disabled = !record;
       $('save-next').disabled = state.selected === state.end;
@@ -761,7 +812,7 @@
         const dateCell = document.createElement('td');
         const dateButton = Object.assign(document.createElement('button'), { type: 'button', className: 'date-link', textContent: shortDate.format(timestamp(date)) });
         dateButton.dataset.date = date; dateCell.append(dateButton); row.append(dateCell);
-        for (const value of [fmt(record.hours), status(record), record.note]) {
+        for (const value of [durationText(record.hours), status(record), record.note]) {
           const cell = document.createElement('td'); cell.textContent = value; row.append(cell);
         }
         row.lastElementChild.className = 'notes-cell'; fragment.append(row);
@@ -782,7 +833,8 @@
     }
 
     function updateEntry(date, hours, note, { paint = false } = {}) {
-      state.records[date] = { hours: normalizeHours(hours), note };
+      const existing = state.records[date];
+      state.records[date] = { hours: existing && equalHours(existing.hours, hours) ? existing.hours : normalizeHours(hours), note };
       refreshDayButton(date); renderSummary(); renderRecords();
       if (!paint || date === state.selected) renderEditor();
       persist();
@@ -790,9 +842,8 @@
 
     function saveDay(next = false) {
       if (!$('day-form').reportValidity()) return;
-      const raw = $('day-hours').value.trim();
-      const hours = Number(raw);
-      if (!raw || !validHours(hours)) { errorText('editor-error', 'Enter hours between 0 and 24.'); return; }
+      const hours = readDurationHours('day-hours', 'day-unit');
+      if (!validHours(hours)) { errorText('editor-error', 'Enter a duration between 0 and 24 hours (0–1,440 minutes).'); return; }
       updateEntry(state.selected, hours, $('day-note').value.trim());
       toast(`Saved ${shortDate.format(timestamp(state.selected))}.`);
       if (next && state.selected < state.end) selectDay(iso(timestamp(state.selected) + DAY), { scroll: true });
@@ -803,15 +854,15 @@
       $('edit-mode').setAttribute('aria-pressed', String(mode === 'edit'));
       $('paint-mode').setAttribute('aria-pressed', String(mode === 'paint'));
       $('paint-control').hidden = mode !== 'paint';
-      $('calendar-instruction').textContent = mode === 'paint' ? 'Set hours, then click or drag across days to apply them. Use 0 to mark chill days.' : 'Select a day to record hours or add a note.';
+      $('calendar-instruction').textContent = mode === 'paint' ? 'Set a duration, then click or drag across days to apply it. Use 0 to mark chill days.' : 'Select a day to record time or add a note.';
       document.querySelectorAll('.heatmap-grid').forEach(grid => grid.classList.toggle('painting', mode === 'paint'));
     }
 
     function paintDay(button) {
       const date = button.dataset.date;
       if (date === lastPainted) return;
-      const raw = $('paint-value').value.trim(); const hours = Number(raw);
-      if (!raw || !validHours(hours)) return;
+      const hours = readDurationHours('paint-value', 'paint-unit');
+      if (!validHours(hours)) return;
       lastPainted = date;
       const note = state.records[date]?.note || '';
       updateEntry(date, hours, note, { paint: true });
@@ -910,7 +961,12 @@
       if (!state.records[state.selected]) return;
       delete state.records[state.selected]; refreshDayButton(state.selected); renderSummary(); renderEditor(); renderRecords(); persist(); toast('Entry cleared.');
     });
-    document.querySelectorAll('.quick-hours button').forEach(button => button.addEventListener('click', () => { $('day-hours').value = button.dataset.hours; $('day-hours').focus(); }));
+    document.querySelectorAll('.quick-hours button').forEach(button => button.addEventListener('click', () => {
+      setDurationInput('day-hours', 'day-unit', button.dataset.duration, button.dataset.unit);
+      $('day-hours').focus();
+    }));
+    $('day-unit').addEventListener('change', () => changeDurationUnit('day-hours', 'day-unit'));
+    $('paint-unit').addEventListener('change', () => changeDurationUnit('paint-value', 'paint-unit'));
     $('edit-mode').addEventListener('click', () => setMode('edit'));
     $('paint-mode').addEventListener('click', () => setMode('paint'));
     $('heatmap').addEventListener('click', event => {
@@ -922,7 +978,7 @@
     $('heatmap').addEventListener('pointerdown', event => {
       const button = event.target.closest('.day');
       if (mode !== 'paint' || !button || event.button !== 0) return;
-      if (!$('paint-value').value.trim() || !validHours(Number($('paint-value').value))) { toast('Enter hours between 0 and 24 to paint.', true); return; }
+      if (!validHours(readDurationHours('paint-value', 'paint-unit'))) { toast('Enter a duration between 0 and 24 hours (0–1,440 minutes) to paint.', true); return; }
       event.preventDefault(); isPainting = true; lastPainted = null; paintDay(button);
     });
     $('heatmap').addEventListener('pointermove', event => {
@@ -978,13 +1034,12 @@
 
     function savePendingDay() {
       const record = state.records[state.selected];
-      const rawHours = $('day-hours').value.trim();
+      const hours = readDurationHours('day-hours', 'day-unit');
       const note = $('day-note').value.trim();
-      if (!record && !rawHours && !note) return true;
-      const hours = Number(rawHours);
-      if (record && rawHours && hours === record.hours && note === record.note) return true;
-      if (!rawHours || !validHours(hours)) {
-        errorText('editor-error', 'Enter hours between 0 and 24 for the selected day before saving the calendar.');
+      if (!record && hours === null && !note) return true;
+      if (record && hours !== null && equalHours(hours, record.hours) && note === record.note) return true;
+      if (!validHours(hours)) {
+        errorText('editor-error', 'Enter a duration between 0 and 24 hours (0–1,440 minutes) for the selected day before saving.');
         $('day-hours').focus();
         return false;
       }
@@ -1414,12 +1469,12 @@
       const titleSize = Math.min(25, 25 * (width - 2 * margin) / Math.max(1, titleWidth));
       drawText(state.title, margin, 48, titleSize, '#1a3026', 700);
       drawText(periodLabel(start, end), margin, 73, 14);
-      const statLabels = ['Calendar days', 'Logged hours', 'Active days', 'Chill days', 'Unlogged days'];
+      const statLabels = ['Calendar days', 'Logged time', 'Active days', 'Chill days', 'Unlogged days'];
       const statValues = [summary.days, summary.hours, summary.active, summary.chill, summary.unknown];
       for (let i = 0; i < statLabels.length; i++) {
         const x = margin + i * ((width - margin * 2) / 5);
         drawText(statLabels[i], x, 109, 11);
-        drawText(`${fmt(statValues[i])}${i === 1 ? ' h' : ''}`, x, 135, 19, i === 2 ? '#256143' : '#1a3026', 700);
+        drawText(i === 1 ? durationText(statValues[i]) : fmt(statValues[i]), x, 135, 19, i === 2 ? '#256143' : '#1a3026', 700);
       }
       for (const [index, segment] of segments.entries()) {
         const layout = layouts[index], top = 174 + index * segmentHeight;
@@ -1466,6 +1521,7 @@
       if (key === 's') { event.preventDefault(); saveCalendar(event.shiftKey); }
       if (key === 'o') { event.preventDefault(); requestOpenCsv(); }
     });
+    setDurationInput('paint-value', 'paint-unit', 1, 'h');
     renderLegend(); renderAll();
     if (folderBootstrap) scanServerFolder();
   </script>
